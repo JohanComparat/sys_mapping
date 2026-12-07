@@ -4,6 +4,13 @@ sys_mapping
 ``sys_mapping`` takes a galaxy overdensity map and HEALPix maps of the observing conditions (templates), fits the multiplicative and additive contamination the templates imprint, and returns per-galaxy weights and the corrected angular correlation function.
 The pages below give the method and its references, the survey-design forecasts, the validation on mocks, the application to Legacy Survey DR10, and the API.
 
+.. image:: https://img.shields.io/badge/templates-10.5281%2Fzenodo.24600374-blue
+   :target: https://doi.org/10.5281/zenodo.24600374
+   :alt: Templates DOI
+
+The templates are available on Zenodo, `doi:10.5281/zenodo.24600374 <https://doi.org/10.5281/zenodo.24600374>`_: Galactic dust (SFD, Planck), the cosmic infrared background (Planck GNILC, DIRBE), neutral hydrogen (HI4PI, LAB), Gaia DR2 star counts, and the observing conditions of the Legacy Surveys DR10 and DR11 south, as HEALPix maps in equatorial coordinates.
+`scripts/zenodo/ <https://github.com/JohanComparat/sys_mapping/tree/main/scripts/zenodo>`_ holds the code that built that record.
+
 .. toctree::
    :maxdepth: 2
    :caption: User guide
