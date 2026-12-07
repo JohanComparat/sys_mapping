@@ -11,6 +11,7 @@
 It pre-selects templates, fits the contamination with six methods, and calibrates every detection statistic of potential contamination against GLASS realisations of the galaxy field.
 
 The templates are available on Zenodo, [doi:10.5281/zenodo.24600374](https://doi.org/10.5281/zenodo.24600374): Galactic dust (SFD, Planck), the cosmic infrared background (Planck GNILC, DIRBE), neutral hydrogen (HI4PI, LAB), Gaia DR2 star counts, and the observing conditions of the Legacy Surveys DR10 and DR11 south, as HEALPix maps in equatorial coordinates.
+[scripts/zenodo/make_package.py](scripts/zenodo/make_package.py) rebuilds that record from the original files.
 
 Joint inference of multiplicative and additive systematics in galaxy clustering, after
 [Berlfein et al. 2024](https://arxiv.org/abs/2401.12293).

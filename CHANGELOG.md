@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/zenodo/make_package.py`, the script that builds the template maps on Zenodo (doi:10.5281/zenodo.24600374) from the original files. It is the script distributed in the record, with an `--out` option for the output directory (default `~/data/zenodo/sys_mapping_templates_v1.4.6`).
+- `scripts/zenodo/ls_dr11/`, the scripts, modules and configuration of ls11-rmagGAL (commit `749d9ed`) and make-sample-ls11 (commit `8132765`) that made the Legacy Surveys DR11 maps of that record. The folder runs on its own from the DR11 randoms, the Gaia star-count maps and the summary table of the objects. `scripts/zenodo/README.md` gives the origin of each folder of the record, the input data and the steps.
+
 ## [1.4.7] — 2026-11-27
 
 The package code is that of 1.4.6; this release records a change of the README.

@@ -22,3 +22,5 @@ docs/_static/results_progressive_contamination/progressive_k*.json
 docs/_static/**/euclid*
 *_scorecard_private.csv
 
+# Figure written by scripts/zenodo/ls_dr11/05b_extra_templates.py
+scripts/zenodo/ls_dr11/reports/
