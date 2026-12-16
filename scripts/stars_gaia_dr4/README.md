@@ -1,0 +1,56 @@
+# Star catalogues from Gaia DR4 and the Legacy Surveys DR11
+
+This folder turns a slim download of Gaia DR4 and the Legacy Surveys DR11 sweeps (south and north) into star catalogues in bins of Gaia G magnitude.
+Each source carries its Gaia astrometry and photometry and the dereddened g, r, i, z, W1 and W2 magnitudes of its Legacy Surveys counterpart.
+The catalogues serve to build stellar-contamination templates for galaxy samples at Euclid densities (about 10 galaxies per arcmin²), at any N_side.
+
+The first pass splits in magnitude only; the colour splits will be chosen from the colour distributions of these catalogues.
+
+## Steps
+
+| Script | Takes | Produces |
+|---|---|---|
+| `01_gaia_download.py` | Gaia archive TAP (ESA or AIP) | `$STARS_GAIA_DIR/hpx5_<pix>.fits`, one per HEALPix level-5 (N_side 32, NESTED) pixel, G < 21.5 |
+| `02_ls_north_download.sh` | NERSC `dr11/north/sweep/{11.0,11.0-photo-z}` | `$STARS_LS_NORTH_DIR/<subfolder>/` |
+| `03_match_sweeps.py` | Gaia files, sweeps of one region | `$STARS_OUT_DIR/matched/<region>/<sweep>_gaia.fits` and `_lspsf.fits` |
+| `04_completeness.py` | matched files | `completeness/G95_NSIDE_0064.fits`, global curve, G − r fit |
+| `05_bin_catalogues.py` | matched files, G95 map | `catalogues/stars_G<lo>_<hi>.fits` |
+
+`common.py` holds the paths (environment variables `STARS_GAIA_DIR`, `STARS_LS_DIR`, `STARS_OUT_DIR`), the column lists and the magnitude bins (G < 16, 16–18, 18–19, 19–20, 20–21.5).
+
+Each Gaia pixel file is one `source_id` range, since `source_id` divided by 2³⁵ is the level-12 HEALPix index.
+`01_gaia_download.py --check-schema` compares the requested columns with the archive before a full download.
+
+The match moves the Gaia positions from J2017.5 to 2016.0 with the proper motions and takes the nearest sweep object within 1 arcsec; one sweep object goes to one Gaia source at most.
+
+The completeness limit G95 is the faintest G at which at least 95 per cent of the Legacy Surveys point sources (TYPE = PSF, r < 22.5) have a Gaia counterpart, in a running 0.5 mag window, per N_side 64 pixel.
+The G of a point source without Gaia counterpart is predicted from r and g − r with a cubic fitted on the matched stars.
+Compact galaxies and quasars classified PSF lower the fraction at the faint end, so G95 is conservative.
+A catalogue keeps the sources brighter than the G95 of their pixel.
+
+The north (BASS/MzLS) photometry is used at Dec > 32.375° in the Galactic north and the south (DECam) photometry elsewhere, as in DESI.
+`IS_STAR` flags sources with parallax or proper motion above 3σ, or else a point-source morphology; the catalogues keep every source, so that other cuts can be made later.
+
+## Running at CC-IN2P3
+
+```bash
+source scripts/stars_gaia_dr4/cc_env.sh
+python scripts/stars_gaia_dr4/01_gaia_download.py --check-schema   # login node: the workers have no internet
+python scripts/stars_gaia_dr4/01_gaia_download.py                  # resumes; --pix FIRST STOP for a range
+bash scripts/stars_gaia_dr4/02_ls_north_download.sh
+sbatch -a 0-31 -t 12:00:00 --mem 16G -J stars_match scripts/stars_gaia_dr4/job.sh 03_match_sweeps.py --region south
+sbatch -a 0-15 -t 12:00:00 --mem 16G -J stars_match scripts/stars_gaia_dr4/job.sh 03_match_sweeps.py --region north
+sbatch -t 12:00:00 --mem 32G -J stars_compl scripts/stars_gaia_dr4/job.sh 04_completeness.py
+sbatch -t 12:00:00 --mem 16G -J stars_bins  scripts/stars_gaia_dr4/job.sh 05_bin_catalogues.py
+```
+
+## Disc space
+
+| Item | Estimate |
+|---|---|
+| Gaia DR4, 22 columns, G < 21.5, all sky | 60–100 GB |
+| DR11 north sweeps and photo-z files | 0.4–0.8 TB |
+| Matched files (`matched/`) | 30–60 GB |
+| Binned catalogues (`catalogues/`), about 430 bytes per source | 20–40 GB |
+
+On three south sweeps (75 deg² at b ≈ −60°), with the Gaia DR3 values of the sweeps standing in for DR4, we find 2 130 sources per deg² below G95 and G95 = 20.5.
