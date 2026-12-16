@@ -48,7 +48,7 @@ sbatch -t 12:00:00 --mem 16G -J stars_bins  scripts/stars_gaia_dr4/job.sh 05_bin
 
 | Item | Estimate |
 |---|---|
-| Gaia DR4, 22 columns, G < 21.5, all sky | 60–100 GB |
+| Gaia DR4, 26 columns, G < 21.5, all sky | 60–100 GB |
 | DR11 north sweeps and photo-z files | 0.4–0.8 TB |
 | Matched files (`matched/`) | 30–60 GB |
 | Binned catalogues (`catalogues/`), about 430 bytes per source | 20–40 GB |

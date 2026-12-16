@@ -23,15 +23,15 @@ GAIA_DIR = Path(os.environ.get("STARS_GAIA_DIR", "~/data/gaia/dr4/slim")).expand
 LS_DIR = Path(os.environ.get("STARS_LS_DIR", "~/data/legacysurvey/dr11")).expanduser()
 OUT_DIR = Path(os.environ.get("STARS_OUT_DIR", "~/data/stars_gaia_dr4")).expanduser()
 
-# Gaia DR4 table and columns (DR3 names; 01_gaia_download.py --check-schema verifies them).
+# Gaia DR4 table and columns (names checked against the archive with 01_gaia_download.py --check-schema).
 GAIA_TABLE = os.environ.get("STARS_GAIA_TABLE", "gaiadr4.gaia_source")
 GAIA_EPOCH = 2017.5
 GAIA_COLUMNS = [
-    "source_id", "ra", "dec", "ra_error", "dec_error", "l", "b",
+    "source_id", "ref_epoch", "ra", "dec", "ra_error", "dec_error", "l", "b",
     "parallax", "parallax_error", "pmra", "pmra_error", "pmdec", "pmdec_error",
-    "ruwe", "astrometric_params_solved", "ipd_frac_multi_peak", "duplicated_source",
-    "phot_g_mean_mag", "phot_g_mean_flux_over_error", "phot_bp_mean_mag", "phot_rp_mean_mag",
-    "phot_bp_rp_excess_factor",
+    "ruwe", "astrometric_params", "unreliable_astrometry", "ipd_frac_multi_peak", "blended",
+    "phot_g_mean_mag", "phot_g_mean_flux_over_error", "phot_bp_mean_mag", "phot_rp_mean_mag", "bp_rp",
+    "unreliable_g_photometry", "classprob_dsc_combmod_star",
 ]
 G_MAX_DOWNLOAD = 21.5  # beyond any 95 % completeness limit of Gaia
 
