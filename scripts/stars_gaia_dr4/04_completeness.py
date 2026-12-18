@@ -41,11 +41,11 @@ def fit_colour(max_files: int) -> np.ndarray:
     gr, gmr = [], []
     for f in files("gaia")[:max_files]:
         t = common.read_fits(f, ["phot_g_mean_mag", "LS_FLUX_G", "LS_FLUX_R", "LS_MW_TRANSMISSION_G",
-                                  "LS_MW_TRANSMISSION_R", "LS_MATCHED"])
+                                  "LS_MW_TRANSMISSION_R", "LS_MATCHED", "GAIA_CAPPED"])
         g = common.flux_to_mag(t["LS_FLUX_G"], t["LS_MW_TRANSMISSION_G"])
         r = common.flux_to_mag(t["LS_FLUX_R"], t["LS_MW_TRANSMISSION_R"])
         G = t["phot_g_mean_mag"]
-        ok = t["LS_MATCHED"] & np.isfinite(g + r + G) & (G > 15) & (G < 20)
+        ok = t["LS_MATCHED"] & ~t["GAIA_CAPPED"] & np.isfinite(g + r + G) & (G > 15) & (G < 20)
         gr.append((g - r)[ok]); gmr.append((G - r)[ok])
     gr, gmr = np.concatenate(gr), np.concatenate(gmr)
     sel = (gr > -0.5) & (gr < 2.0)
@@ -88,7 +88,8 @@ def main():
     n_match = np.zeros((npix, nb), np.int64)
     for f in files("lspsf"):
         t = common.read_fits(f, ["RA", "DEC", "FLUX_G", "FLUX_R", "MW_TRANSMISSION_G", "MW_TRANSMISSION_R",
-                                  "GAIA_MATCHED"])
+                                  "GAIA_MATCHED", "GAIA_CAPPED"])
+        t = t[~t["GAIA_CAPPED"]]
         g = common.flux_to_mag(t["FLUX_G"], t["MW_TRANSMISSION_G"])
         r = common.flux_to_mag(t["FLUX_R"], t["MW_TRANSMISSION_R"])
         ok = np.isfinite(g + r) & (g - r > -0.5) & (g - r < 2.0)

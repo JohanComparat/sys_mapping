@@ -33,7 +33,8 @@ GAIA_COLUMNS = [
     "phot_g_mean_mag", "phot_g_mean_flux_over_error", "phot_bp_mean_mag", "phot_rp_mean_mag", "bp_rp",
     "unreliable_g_photometry", "classprob_dsc_combmod_star",
 ]
-G_MAX_DOWNLOAD = 21.5  # beyond any 95 % completeness limit of Gaia
+G_MAX_DOWNLOAD = 21.5
+GAIA_CAPPED_ROWS = 50_000  # files cut by the archive row cap (left in the Galactic plane)
 
 # Gaia source_id = HEALPix level-12 NESTED index * 2**35 + running number.
 HPX_LEVEL = 5

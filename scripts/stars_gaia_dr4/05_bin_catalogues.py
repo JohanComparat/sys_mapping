@@ -80,7 +80,7 @@ def main():
                     t = t[north if region == "north" else ~north]
                 pix = hp.ang2pix(64, t["ra"], t["dec"], lonlat=True)
                 g95 = np.where(gmap[pix] == hp.UNSEEN, g_glob, gmap[pix])
-                keep = t["phot_g_mean_mag"] < np.minimum(g95, a.g_max)
+                keep = (t["phot_g_mean_mag"] < np.minimum(g95, a.g_max)) & ~t["GAIA_CAPPED"]
                 if not keep.any():
                     continue
                 t = augment(t[keep], region, g95[keep])

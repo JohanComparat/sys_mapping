@@ -6,7 +6,8 @@ For each sweep file (``sweep-RRRsDDD-RRRsDDD.fits``) it writes, under ``$STARS_O
 * ``<sweep>_gaia.fits``  every Gaia DR4 source of the slim table whose J2017.5 position falls in
   the sweep box, with the sweep columns of its nearest Legacy Surveys counterpart within 1 arcsec
   (prefix ``LS_``; ``LS_MATCHED`` = False and NaN/0 when there is none) and the separation
-  ``MATCH_SEP`` [arcsec]. The Gaia positions are moved to epoch 2016.0 (the Gaia-based positions
+  ``MATCH_SEP`` [arcsec]. ``GAIA_CAPPED`` marks the sources of a Gaia pixel file that is missing or
+  holds exactly 50 000 rows (cut by the archive; the Galactic plane at |b| < 20 deg was not fetched again). The Gaia positions are moved to epoch 2016.0 (the Gaia-based positions
   of the sweeps) before the match.
 * ``<sweep>_lspsf.fits`` the Legacy Surveys point sources (TYPE = PSF) of the box with
   r < 22.5, with ``GAIA_MATCHED``; 04_completeness.py uses them.
@@ -24,6 +25,7 @@ import os
 from pathlib import Path
 
 import fitsio
+import healpy as hp
 import numpy as np
 import numpy.lib.recfunctions as rfn
 from scipy.spatial import cKDTree
@@ -39,16 +41,25 @@ def sweep_files(region: str) -> list[Path]:
     return sorted((common.LS_DIR / region / "sweep" / version).glob("sweep-*.fits"))
 
 
-def read_gaia_box(box) -> np.ndarray | None:
-    parts = []
+def read_gaia_box(box):
+    """Gaia sources of the box, and the level-5 pixels whose file is incomplete (missing or capped)."""
+    parts, bad = [], []
     for pix in common.box_pixels(box):
         path = common.gaia_path(int(pix))
-        if path.exists():
-            g = common.read_fits(path)
-            parts.append(g[common.in_box(g["ra"], g["dec"], box)])
-    if not parts:
-        return None
-    return np.concatenate(parts)  # each source_id lives in exactly one pixel file
+        if not path.exists():
+            bad.append(int(pix))
+            continue
+        g = common.read_fits(path)
+        if len(g) == common.GAIA_CAPPED_ROWS:
+            bad.append(int(pix))
+        parts.append(g[common.in_box(g["ra"], g["dec"], box)])
+    gaia = np.concatenate(parts) if parts else None  # each source_id lives in exactly one pixel file
+    return gaia, np.array(bad, dtype=np.int64)
+
+
+def capped(ra, dec, bad) -> np.ndarray:
+    pix = hp.ang2pix(common.NSIDE_PART, ra, dec, lonlat=True, nest=True)
+    return np.isin(pix, bad)
 
 
 def match(gaia: np.ndarray, ls: np.ndarray):
@@ -83,7 +94,7 @@ def process(sweep: Path, outdir: Path) -> None:
     if out_g.exists() and out_p.exists():
         return
     box = common.sweep_box(sweep.name)
-    gaia = read_gaia_box(box)
+    gaia, bad = read_gaia_box(box)
     ls = common.complete_ls(common.read_fits(sweep, common.LS_COLUMNS))
     ls = ls[common.in_box(ls["RA"], ls["DEC"], box)]
     if gaia is None or len(gaia) == 0:
@@ -96,19 +107,22 @@ def process(sweep: Path, outdir: Path) -> None:
     ls_part[has] = ls[idx[has]]
     ls_part = rfn.rename_fields(ls_part, {n: f"LS_{n}" for n in ls.dtype.names})
     out = rfn.merge_arrays([gaia, ls_part], flatten=True, usemask=False)
-    out = rfn.append_fields(out, ["LS_MATCHED", "MATCH_SEP"], [has, sep.astype("f4")], usemask=False)
+    out = rfn.append_fields(out, ["LS_MATCHED", "MATCH_SEP", "GAIA_CAPPED"],
+                            [has, sep.astype("f4"), capped(gaia["ra"], gaia["dec"], bad)], usemask=False)
 
     r = common.flux_to_mag(ls["FLUX_R"], ls["MW_TRANSMISSION_R"])
     psf = (np.char.strip(ls["TYPE"].astype("U")) == "PSF") & (r < PSF_R_MAX)
     matched = np.zeros(len(ls), bool)
     matched[idx[has]] = True
-    lspsf = rfn.append_fields(ls[psf], "GAIA_MATCHED", matched[psf], usemask=False)
+    lspsf = rfn.append_fields(ls[psf], ["GAIA_MATCHED", "GAIA_CAPPED"],
+                              [matched[psf], capped(ls["RA"][psf], ls["DEC"][psf], bad)], usemask=False)
 
     for path, data in [(out_g, out), (out_p, lspsf)]:
         tmp = path.with_suffix(".tmp.fits")
         fitsio.write(str(tmp), data, clobber=True)
         tmp.rename(path)
-    print(f"{sweep.name}: {len(gaia)} Gaia, {has.sum()} matched, {psf.sum()} LS PSF", flush=True)
+    print(f"{sweep.name}: {len(gaia)} Gaia, {has.sum()} matched, {psf.sum()} LS PSF, "
+          f"{out['GAIA_CAPPED'].sum()} in incomplete Gaia pixels", flush=True)
 
 
 def main():
@@ -116,9 +130,15 @@ def main():
     p.add_argument("--region", choices=["south", "north"], required=True)
     p.add_argument("--first", type=int, default=0)
     p.add_argument("--stop", type=int, default=None)
+    p.add_argument("--sweeps", nargs="+", help="sweep names (e.g. sweep-150p000-155p005) instead of a slice")
+    p.add_argument("--out", help="output directory (default $STARS_OUT_DIR/matched/<region>)")
     a = p.parse_args()
-    files = sweep_files(a.region)[a.first:a.stop]
-    outdir = common.OUT_DIR / "matched" / a.region
+    files = sweep_files(a.region)
+    if a.sweeps:
+        files = [f for f in files if f.stem in set(a.sweeps)]
+    else:
+        files = files[a.first:a.stop]
+    outdir = Path(a.out) if a.out else common.OUT_DIR / "matched" / a.region
     outdir.mkdir(parents=True, exist_ok=True)
     print(f"{len(files)} sweeps of {a.region}", flush=True)
     for f in files:
