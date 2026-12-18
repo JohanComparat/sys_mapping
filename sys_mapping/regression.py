@@ -1041,7 +1041,7 @@ def run_decontamination(
     """Run a single decontamination method and return a standardised result dict.
 
     This is the unified entry point used by both validation scripts and
-    production pipelines.  All 6 methods share the same interface so callers
+    production pipelines.  All methods share the same interface so callers
     can iterate over a list of method names without any method-specific
     boilerplate.
 
@@ -1049,7 +1049,8 @@ def run_decontamination(
     ----------
     method:
         One of ``"OLS"``, ``"ElasticNet"``, ``"ISD-1"``, ``"ISD-3"``,
-        ``"MCMC-add"``, ``"MCMC-comb"``.
+        ``"MCMC-add"``, ``"MCMC-comb"``, or ``"ISD-<n>"`` for an ISD marginal
+        polynomial of any degree ``n >= 1`` (e.g. ``"ISD-2"``).
     delta_g_obs:
         Observed galaxy overdensity at unmasked pixels, shape ``(n_pix,)``.
     delta_t:
@@ -1106,8 +1107,20 @@ def run_decontamination(
         uncalibrated and a warning is issued.
     isd_max_steps:
         Cap on accepted ISD steps.  ``None`` uses ``4 * n_sys``.
+    isd_max_reuse:
+        Largest number of times ISD may select one template (default 3).
     isd_fracdet:
         Per-pixel fractional coverage weights for the ISD binned means.
+    isd_poly_order:
+        Degree of the ISD marginal polynomial; overrides the degree in the method
+        name.  ``None`` takes it from the name.
+    isd_w_max:
+        Clip of the running ISD weight, ``[1/isd_w_max, isd_w_max]`` (default 20).
+    isd_bad_pixel_frac:
+        Largest fraction of pixels in which one ISD step may drive ``1 + F(t)``
+        below ``1/isd_w_max``; a step above it is refused and its template
+        retired (default 0.01).  See
+        :func:`iterative_systematics_decontamination`.
     preselect:
         If ``True``, run Stage 1 SNR pre-selection before decontamination.
         The ``delta_t`` passed to the decontamination method will be the
@@ -1158,9 +1171,15 @@ def run_decontamination(
     MCMC methods additionally
         ``flat_chain``, ``sampler``, ``a_rot``, ``b_rot``,
         ``cov_a_rot``, ``cov_b_rot``, ``cov_a``, ``cov_b``,
-        ``R``, ``acceptance_fraction``, ``sigma_hat``.
+        ``R``, ``acceptance_fraction``, ``sigma_hat``, ``gamma_hat`` (skew-normal
+        only), ``sampler_backend`` (``"nuts"``, ``"emcee"`` or ``"analytic"``),
+        and the convergence diagnostics ``rhat``, ``ess`` and
+        ``num_divergences`` where the sampler provides them.
     ISD methods additionally
-        ``n_iterations`` (int).
+        ``n_iterations`` (int), ``isd_steps`` (list of dicts with ``template``,
+        ``significance`` and ``coeffs``), ``isd_significance``,
+        ``isd_stopped_on``, ``isd_calibrated``, ``isd_n_floored`` and
+        ``isd_poly_order``.
     ElasticNet additionally
         ``cv_info`` (dict).
     Pre-selection (when ``preselect=True``)
@@ -1187,6 +1206,19 @@ def run_decontamination(
     Berlfein et al. 2024, MNRAS 531, 4954.
     Weaverdyck & Huterer 2021, MNRAS 503, 5061.
     Rodríguez-Monroy et al. 2025, arXiv:2509.07943.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from sys_mapping import run_decontamination
+    >>> rng = np.random.default_rng(0)
+    >>> delta_t = rng.standard_normal((2, 5000))
+    >>> delta_g = 0.1 * rng.standard_normal(5000) + 0.05 * delta_t[0]
+    >>> res = run_decontamination("OLS", delta_g, delta_t)
+    >>> np.round(res["a_hat"], 2)
+    array([0.05, 0.  ])
+    >>> res["weights"].shape
+    (5000,)
     """
     if method not in _VALID_METHODS and not _ISD_METHOD_RE.match(method):
         raise ValueError(

@@ -1,3 +1,5 @@
+.. This page is written by scripts/generate_results_ls10_summary.py; edit that script, not this file.
+
 .. _sample-10p75:
 
 BGS VLIM log M* ≥ 10.75, z < 0.31

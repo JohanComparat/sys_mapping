@@ -26,6 +26,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+GENERATED = ".. This page is written by scripts/coverage_report.py; edit that script, not this file.\n\n"
+
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "docs" / "coverage.rst"
 
@@ -202,7 +204,7 @@ def main() -> None:
               "   python scripts/profile_by_library.py run.prof --compile-log run.err",
               "   python scripts/coverage_report.py coverage.json --profile run.prof --compile-log run.err",
               ""]
-    OUT.write_text("\n".join(lines))
+    OUT.write_text(GENERATED + "\n".join(lines))
     print(f"-> {OUT}")
 
 

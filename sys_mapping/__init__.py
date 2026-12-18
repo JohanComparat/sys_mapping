@@ -57,6 +57,7 @@ from .correction import (
 )
 from .model_selection import (
     likelihood_ratio_test,
+    LikelihoodRatioResult,
     lrt_null_distribution,
     lrt_from_maxima,
     greedy_forward_select,
@@ -129,6 +130,7 @@ from .glass_mocks import (
     draw_null_overdensity,
     generate_glass_null_overdensity,
     sample_positions_from_delta,
+    MockCatalogDict,
 )
 from .simulation import (
     ContaminationConfig,
@@ -136,6 +138,7 @@ from .simulation import (
     DEFAULT_MAP_NAMES,
     DEFAULT_METHODS,
     make_contamination_grid,
+    make_response_grid,
     load_uchuu_mock,
     load_systematic_maps,
     apply_footprint_mask,
@@ -203,6 +206,7 @@ __all__ = [
     "debias_two_point_function",
     # model_selection
     "likelihood_ratio_test",
+    "LikelihoodRatioResult",
     "lrt_null_distribution",
     "lrt_from_maxima",
     "greedy_forward_select",
@@ -267,12 +271,14 @@ __all__ = [
     "draw_null_overdensity",
     "generate_glass_null_overdensity",
     "sample_positions_from_delta",
+    "MockCatalogDict",
     # simulation
     "ContaminationConfig",
     "LEVELS",
     "DEFAULT_MAP_NAMES",
     "DEFAULT_METHODS",
     "make_contamination_grid",
+    "make_response_grid",
     "load_uchuu_mock",
     "load_systematic_maps",
     "apply_footprint_mask",

@@ -35,6 +35,8 @@ import ast
 import matplotlib.pyplot as plt
 import numpy as np
 
+GENERATED = ".. This page is written by scripts/analyze_detectability_law.py; edit that script, not this file.\n\n"
+
 try:
     import healpy as hp
 
@@ -552,7 +554,7 @@ def write_rst(fid, rows_ns, cal):
     body = _RST
     for k, v in subs.items():
         body = body.replace(k, v)
-    RST.write_text(body)
+    RST.write_text(GENERATED + body)
     return RST
 
 

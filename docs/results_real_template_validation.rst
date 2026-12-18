@@ -1,7 +1,7 @@
 Recovery with real systematic templates
 =======================================
 
-We contaminate synthetic catalogues with two observational systematic maps, the Gaia DR3
+We contaminate synthetic catalogues with two observational systematic maps, the Gaia DR2
 faint-star density and the Legacy Survey DR10 z-band galaxy depth, next to three synthetic
 templates, and recover the amplitudes with the six methods.
 The run is ``scripts/run_mock_analysis_real_templates.py``, and its per-mock results are in

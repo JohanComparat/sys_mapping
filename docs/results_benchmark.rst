@@ -1,3 +1,5 @@
+.. This page is written by docs/generate_benchmark_page.py; edit that script, not this file.
+
 Pipeline timings
 ================
 

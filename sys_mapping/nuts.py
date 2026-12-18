@@ -39,7 +39,12 @@ from .contamination import n_free_params
 
 
 def default_n_chains() -> int:
-    """Pick a chain count from the JAX backend (CPU: 4, GPU/TPU: 8)."""
+    """Pick a chain count from the JAX backend (CPU: 4, GPU/TPU: 8).
+
+    Returns
+    -------
+    int
+        4 on CPU, 8 on an accelerator."""
     return 8 if jax.default_backend() in ("gpu", "tpu") else 4
 
 
@@ -89,6 +94,33 @@ def build_logdensity(
     :math:`|b|\\to\\infty` with :math:`\\sigma\\to0`, neither of which the flat prior excludes;
     outside the region the log-density is :math:`-\\infty`, so a trajectory that leaves it is
     rejected.
+
+    Parameters
+    ----------
+    n_sys:
+        Number of templates.
+    model:
+        ``"additive"``, ``"multiplicative"`` or ``"combined"``.
+    delta_g_obs:
+        Observed overdensity at the fitted pixels, shape ``(n_pix,)``.
+    delta_t:
+        Templates at the same pixels, shape ``(n_sys, n_pix)``.
+    use_skewed:
+        Skew-normal likelihood instead of the Gaussian one.
+    prior_scale_a, prior_scale_b:
+        Widths of zero-mean Gaussian priors on ``a`` and ``b``; ``None`` is flat.
+    precision:
+        A :class:`~sys_mapping.covariance.LowRankPrecision` for the correlated-noise
+        likelihood, or ``None`` for white noise.
+    positive_efficiency:
+        Restrict ``b`` to the region where every efficiency is at least
+        ``MIN_EFFICIENCY`` (default ``True``).
+
+    Returns
+    -------
+    logdensity_fn, n_dim, idx_sigma
+        The log-density of the unconstrained vector, its length, and the index of
+        :math:`\\ln\\sigma` in it.
     """
     base, n_dim, idx_sigma = _logdensity_with_data(
         n_sys, model, use_skewed, prior_scale_a, prior_scale_b, precision,

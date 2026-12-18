@@ -21,6 +21,8 @@ import subprocess
 from collections import defaultdict
 from pathlib import Path
 
+GENERATED = ".. This page is written by docs/generate_benchmark_page.py; edit that script, not this file.\n\n"
+
 DOCS = Path(__file__).resolve().parent
 REPO = DOCS.parent
 SNAP = DOCS / "_static" / "benchmark"
@@ -184,7 +186,7 @@ def main() -> None:
                 "the pre-selection is dominated by the GLASS null, which runs in parallel over "
                 "``preselect_n_jobs`` processes.")
         add("")
-    OUT.write_text("\n".join(L) + "\n")
+    OUT.write_text(GENERATED + "\n".join(L) + "\n")
     print(f"wrote {OUT} ({len(rows)} measurements, {len(configs)} configurations)")
 
 

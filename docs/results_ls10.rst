@@ -1,9 +1,11 @@
+.. This page is written by scripts/generate_results_ls10_summary.py; edit that script, not this file.
+
 Systematic weights of the LS10 samples
 ======================================
 
 This page gives the per-galaxy systematic weights of the nine LS10 BGS volume-limited
 stellar-mass threshold samples, computed by ``scripts/run_ls10_analysis.py`` from
-eleven templates (Gaia DR3 star counts and fluxes; LS10 extinction, depth, exposure
+eleven templates (Gaia DR2 star counts and fluxes; LS10 extinction, depth, exposure
 count and PSF size).
 Each sample is issued at the finest NSIDE whose mean occupancy reaches 25 galaxies
 per pixel.

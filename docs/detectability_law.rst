@@ -1,3 +1,5 @@
+.. This page is written by scripts/analyze_detectability_law.py; edit that script, not this file.
+
 Systematic-detectability law
 ============================
 

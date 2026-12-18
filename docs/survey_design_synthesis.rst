@@ -1,3 +1,5 @@
+.. This page is written by scripts/make_survey_design_synthesis.py; edit that script, not this file.
+
 Survey design and the detectability law
 =======================================
 

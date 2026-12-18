@@ -1,3 +1,5 @@
+.. This page is written by scripts/generate_results_ls10_summary.py; edit that script, not this file.
+
 .. _ls10-recommendations:
 
 LS10 systematic-correction recommendations
