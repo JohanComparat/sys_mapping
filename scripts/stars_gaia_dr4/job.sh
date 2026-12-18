@@ -5,7 +5,12 @@
 #   sbatch -a 0-31 -t 12:00:00 --mem 16G -J stars_match scripts/stars_gaia_dr4/job.sh 03_match_sweeps.py --region south
 #SBATCH -o logs/stars_%x_%A_%a.log
 set -euo pipefail
-source "$(dirname "$0")/cc_env.sh" 2>/dev/null || source "${STARS_REPO:?}/scripts/stars_gaia_dr4/cc_env.sh"
+# Slurm runs a copy of this script from its spool directory: take the submitted path from scontrol.
+here=$(dirname "$0")
+if [[ -n "${SLURM_JOB_ID:-}" ]]; then
+    here=$(dirname "$(scontrol show job "$SLURM_JOB_ID" | sed -n 's/^ *Command=\([^ ]*\).*/\1/p' | head -1)")
+fi
+if [[ -f "$here/cc_env.sh" ]]; then source "$here/cc_env.sh"; else source "${STARS_REPO:?}/scripts/stars_gaia_dr4/cc_env.sh"; fi
 eval "$STARS_ACTIVATE"
 cd "$STARS_REPO/scripts/stars_gaia_dr4"
 args=("${@:2}")
