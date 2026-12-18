@@ -24,3 +24,6 @@ docs/_static/**/euclid*
 
 # Figure written by scripts/zenodo/ls_dr11/05b_extra_templates.py
 scripts/zenodo/ls_dr11/reports/
+
+# Site environment of scripts/stars_gaia_dr4 (paths of one cluster); the template is cc_env.sh.example
+scripts/stars_gaia_dr4/cc_env.sh

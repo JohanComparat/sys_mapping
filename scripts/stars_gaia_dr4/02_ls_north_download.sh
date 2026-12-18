@@ -4,12 +4,12 @@
 #   bash 02_ls_north_download.sh [subfolder ...]      # default: 11.0 11.0-photo-z
 #
 # Source: https://portal.nersc.gov/cfs/cosmo/data/legacysurvey/dr11/north/sweep/<subfolder>/
-# Destination: $STARS_LS_NORTH_DIR/<subfolder> (default /sps/lsst/datasets/desi/legacysurveys/dr11/north/sweep),
+# Destination: $STARS_LS_NORTH_DIR/<subfolder> (required; set it in cc_env.sh),
 # the same layout as dr11/south. wget -c resumes partial files; complete ones are skipped.
 # The subfolder names are checked against the NERSC listing before anything is downloaded.
 set -euo pipefail
 BASE="https://portal.nersc.gov/cfs/cosmo/data/legacysurvey/dr11/north/sweep/"
-DEST=${STARS_LS_NORTH_DIR:-/sps/lsst/datasets/desi/legacysurveys/dr11/north/sweep}
+DEST=${STARS_LS_NORTH_DIR:?set STARS_LS_NORTH_DIR, e.g. in cc_env.sh}
 if [[ $# -eq 0 ]]; then set -- 11.0 11.0-photo-z; fi
 
 listing=$(wget -q -O - "$BASE")

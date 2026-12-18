@@ -2,7 +2,7 @@
 
 This folder turns a slim download of Gaia DR4 and the Legacy Surveys DR11 sweeps (south and north) into star catalogues in bins of Gaia G magnitude.
 Each source carries its Gaia astrometry and photometry and the dereddened g, r, i, z, W1 and W2 magnitudes of its Legacy Surveys counterpart.
-The catalogues serve to build stellar-contamination templates for galaxy samples at Euclid densities (about 10 galaxies per arcmin²), at any N_side.
+The catalogues serve to build stellar-contamination templates for galaxy samples of about 10 galaxies per arcmin², at any N_side.
 
 The first pass splits in magnitude only; the colour splits will be chosen from the colour distributions of these catalogues.
 
@@ -31,9 +31,13 @@ A catalogue keeps the sources brighter than the G95 of their pixel.
 The north (BASS/MzLS) photometry is used at Dec > 32.375° in the Galactic north and the south (DECam) photometry elsewhere, as in DESI.
 `IS_STAR` flags sources with parallax or proper motion above 3σ, or else a point-source morphology; the catalogues keep every source, so that other cuts can be made later.
 
-## Running at CC-IN2P3
+## Running on a cluster
+
+`cc_env.sh.example` lists the environment variables; copy it to `cc_env.sh` (git-ignored) and set the paths of the site.
+`job.sh` sources `cc_env.sh` before each step.
 
 ```bash
+cp scripts/stars_gaia_dr4/cc_env.sh.example scripts/stars_gaia_dr4/cc_env.sh   # then edit the paths
 source scripts/stars_gaia_dr4/cc_env.sh
 python scripts/stars_gaia_dr4/01_gaia_download.py --check-schema   # login node: the workers have no internet
 python scripts/stars_gaia_dr4/01_gaia_download.py                  # resumes; --pix FIRST STOP for a range

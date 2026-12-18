@@ -1,0 +1,10 @@
+# Environment of the star catalogues on a cluster.
+# Copy to cc_env.sh (git-ignored), set the paths of your site, then:  source scripts/stars_gaia_dr4/cc_env.sh
+# Reuses a python environment with numpy, fitsio, healpy, scipy, astropy and requests.
+export STARS_SPS=${STARS_SPS:-/path/to/group/storage/$USER}
+export STARS_REPO=${STARS_REPO:-$STARS_SPS/software/sys_mapping}
+export STARS_GAIA_DIR=${STARS_GAIA_DIR:-/path/to/datasets/gaia/dr4/slim}
+export STARS_LS_DIR=${STARS_LS_DIR:-/path/to/datasets/legacysurveys/dr11}
+export STARS_LS_NORTH_DIR=${STARS_LS_NORTH_DIR:-$STARS_LS_DIR/north/sweep}
+export STARS_OUT_DIR=${STARS_OUT_DIR:-$STARS_SPS/stars_gaia_dr4}
+export STARS_ACTIVATE=${STARS_ACTIVATE:-"source $HOME/miniforge3/bin/activate $STARS_SPS/envs/ls11"}
