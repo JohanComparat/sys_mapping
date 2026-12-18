@@ -20,6 +20,16 @@ The templates are available on Zenodo, `doi:10.5281/zenodo.24600374 <https://doi
    quickstart
 
 .. toctree::
+   :maxdepth: 1
+   :caption: Tutorials
+
+   notebooks/01_quickstart
+   notebooks/02_catalogues_to_weights
+   notebooks/03_calibrated_statistics
+   notebooks/04_nonlinear_responses_isd
+   notebooks/05_zenodo_templates
+
+.. toctree::
    :maxdepth: 2
    :caption: Methods & references
 

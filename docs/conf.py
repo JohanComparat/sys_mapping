@@ -16,7 +16,7 @@ extensions = [
     "sphinx.ext.viewcode",
     "sphinx.ext.mathjax",
     "sphinx.ext.intersphinx",
-    "myst_parser",
+    "myst_nb",
 ]
 
 intersphinx_mapping = {
@@ -44,20 +44,18 @@ html_theme_options = {
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 
-# Allow .. raw:: html blocks in RST pages (needed for direct _static image links)
-raw_enabled = True
-
-# Pass raw_enabled through to the docutils HTML writer
-docutils_settings = {
-    'raw_enabled': True,
-    'file_insertion_enabled': True,
-}
-
 source_suffix = {
     ".rst": "restructuredtext",
-    ".md": "markdown",
+    ".md": "myst-nb",
+    ".ipynb": "myst-nb",
 }
 master_doc = "index"
+exclude_patterns = ["_build", "jupyter_execute", "tools", "**.ipynb_checkpoints"]
 
-# Suppress duplicate-object warnings from dataclass field auto-documentation
-suppress_warnings = ["app.add_node", "ref.duplicate", "autodoc", "myst.header"]
+# The tutorial notebooks are rendered from their committed outputs: docs/tools/run_notebooks.py
+# executes them (make -C docs notebooks), and Read the Docs executes nothing.
+nb_execution_mode = "off"
+nb_merge_streams = True
+myst_enable_extensions = ["dollarmath", "amsmath"]
+
+suppress_warnings = ["myst.header"]
