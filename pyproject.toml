@@ -53,6 +53,12 @@ dev = [
     "matplotlib",
     "scikit-learn>=1.3",
 ]
+docs = [
+    "sphinx",
+    "sphinx-rtd-theme",
+    "myst-nb",
+    "matplotlib",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "sys_mapping"]

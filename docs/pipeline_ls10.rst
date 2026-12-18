@@ -20,6 +20,17 @@ on :doc:`methods`, and the results on :doc:`results_ls10`.
 
       --template-dir ~/data/legacysurvey/dr10/systematics/0128
 
+The same eleven quantities are public in the template record on Zenodo,
+`doi:10.5281/zenodo.24600374 <https://doi.org/10.5281/zenodo.24600374>`_: the six maps of
+``LS_DR10/`` at NSIDE 256, and in ``Gaia/`` the star counts ``GAIA_DR2_NSTAR_MEDIUM`` and
+``GAIA_DR2_NSTAR_FAINT`` at NSIDE 1024 and the summed fluxes ``GAIA_DR2_SUM_PHOT_{G,BP,RP}_MEAN_FLUX``
+at NSIDE 256.
+Copy these eleven files into one directory and pass it as ``--template-dir``; the script degrades
+each map to the resolution of the sample.
+The files are named ``{NAME}_NSIDE_{nside:04d}.fits``, with one column ``NAME``, so
+:func:`~sys_mapping.maps.load_real_template` also reads them one at a time, as
+:doc:`notebooks/05_zenodo_templates` does.
+
 ----
 
 Input data
@@ -82,7 +93,7 @@ Systematic templates
 ~~~~~~~~~~~~~~~~~~~~
 
 The templates are eleven HEALPix maps, six from Legacy Survey imaging metadata and five from
-Gaia DR3, listed in the table below and stored per resolution under ``systematics/0032``,
+Gaia DR2, listed in the table below and stored per resolution under ``systematics/0032``,
 ``0064``, ``0128`` and ``0256``.
 The script reads every ``*.fits`` file in ``--template-dir``, downgrades each map to the sample's
 resolution, normalises it over its valid pixels, and standardises the basis again over the
@@ -108,10 +119,10 @@ sample's footprint.
      - LS10 imaging
      - :math:`r`-band PSF FWHM
    * - ``GAIA_nstar_{faint,medium}``
-     - Gaia DR3
+     - Gaia DR2
      - Surface density of faint and medium stars
    * - ``GAIA_phot_{g,bp,rp}_mean_flux``
-     - Gaia DR3
+     - Gaia DR2
      - Mean stellar flux per band
 
 ----

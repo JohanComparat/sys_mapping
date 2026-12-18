@@ -44,14 +44,6 @@ From PyPI
 From source
 -----------
 
-.. note::
-
-   **Maintainer setup.** On the development laptop, use the shared ``dev``
-   environment defined in ``~/software/dev_env`` (``conda activate dev``); this
-   package is already installed there in editable mode. Do not create a separate
-   environment for it: add missing dependencies to ``~/software/dev_env`` and
-   rebuild.
-
 .. code-block:: bash
 
    mamba env create -f environment.yml

@@ -1,7 +1,7 @@
 Testing
 =======
 
-The test suite of ``sys_mapping`` collects 798 items: 725 test functions in the 25 files of ``tests/`` and 73 docstring examples from ``sys_mapping/``.
+The test suite of ``sys_mapping`` collects 808 items: 729 test functions in the 25 files of ``tests/`` and 79 docstring examples from ``sys_mapping/``.
 Eight tests carry the ``slow`` marker.
 Timing benchmarks live in the separate
 `sys_mapping_benchmark <https://github.com/JohanComparat/sys_mapping_benchmark>`_
@@ -64,7 +64,7 @@ Counts are from ``python -m pytest --collect-only -qqq``.
      - :mod:`~sys_mapping.contamination`: parameter layout, pack/unpack, forward and inverse
        model, two-point correction
    * - ``test_correction.py``
-     - 30
+     - 31
      - :mod:`~sys_mapping.correction`: debiasing, PCA rotation, two-point correction and its
        covariance, cross-template terms, harmonic correction, over-correction warning
    * - ``test_covariance.py``
@@ -115,7 +115,7 @@ Counts are from ``python -m pytest --collect-only -qqq``.
      - :mod:`~sys_mapping.mocks`: lognormal field, Galactic mask, mock catalogues and
        suites, pipeline integration
    * - ``test_model_selection.py``
-     - 39
+     - 40
      - :mod:`~sys_mapping.model_selection`: likelihood ratio test, forward selection, SNR
        pre-selection, ``lrt_from_maxima``
    * - ``test_nonlinear_response.py``
@@ -161,13 +161,14 @@ Coverage and CI
 ---------------
 
 ``[tool.coverage.run]`` in ``pyproject.toml`` measures ``sys_mapping`` with ``branch = true``;
-``[tool.coverage.report]`` sets ``fail_under = 97`` on the combined line and branch figure, which pytest-cov enforces whenever ``--cov`` is given.
+``[tool.coverage.report]`` sets ``fail_under = 96`` on the combined line and branch figure, which pytest-cov enforces whenever ``--cov`` is given.
 The measured coverage, per module, is in :doc:`coverage`: 98.0% combined, 98.8% of lines and 94.8% of branches.
 
 ``.github/workflows/tests.yml`` runs on Python 3.11 and 3.12 with ``JAX_PLATFORMS=cpu`` and ``XLA_PYTHON_CLIENT_PREALLOCATE=false``, after installing ``.[dev,regression,glass]``.
 Pull requests run the fast suite (``-m "not slow"``); pushes to ``main``, the nightly schedule and manual runs run the full suite.
 Both measure branch coverage and upload ``coverage.xml`` to Codecov with a flag per Python version (``py3.11``, ``py3.12``).
 The LS10, Gaia and Uchuu data are absent there, so the tests that need them skip.
+Two further jobs check the documentation: ``docs`` builds it with ``make -C docs strict``, where every Sphinx warning is an error, and ``notebooks`` executes the tutorial notebooks with ``SYS_MAPPING_FAST=1`` (fewer mocks, shorter chains) without writing their outputs.
 
 ----
 

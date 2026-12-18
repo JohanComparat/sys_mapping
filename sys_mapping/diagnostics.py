@@ -1128,6 +1128,15 @@ def isd_template_significance(
         :func:`~glass_mocks.generate_glass_fullsky_mock`.  The two have the same
         distribution; the pixel draw is about a hundred times faster and gives
         different realisations for the same seed.
+    binning:
+        ``"width"`` (default, equal-width bins) or ``"quantile"`` (equal occupancy).
+        :func:`~sys_mapping.regression.run_decontamination` bins ISD by quantile by
+        default, so pass ``binning="quantile"`` when the resulting ``chi2_68``
+        calibrates its threshold.
+    cl_amplitude, cl_input:
+        The spectrum of the GLASS null, as in
+        :func:`~sys_mapping.glass_mocks.generate_glass_delta_map`; see the warning
+        above.
 
     Returns
     -------

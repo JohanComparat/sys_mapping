@@ -133,6 +133,28 @@ def sanitise_cl(cl: np.ndarray, lmax: int, *, floor_frac: float = 1e-8) -> np.nd
 
     The floor is relative to the spectrum's own peak rather than absolute, so the
     function behaves the same whatever units or resolution it is handed.
+
+    Parameters
+    ----------
+    cl:
+        Measured angular power spectrum, from ``l = 0``.
+    lmax:
+        Largest multipole of the output; shorter input is padded with its last value,
+        longer input truncated.
+    floor_frac:
+        Floor as a fraction of the largest value of ``cl`` (default ``1e-8``).
+
+    Returns
+    -------
+    ``(lmax + 1,)`` non-negative spectrum with a zero monopole.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from sys_mapping import sanitise_cl
+    >>> cl = sanitise_cl(np.array([1.0, 0.5, -0.1, 0.2]), lmax=5)
+    >>> cl.shape, float(cl[0]), bool(np.all(cl >= 0))
+    ((6,), 0.0, True)
     """
     cl = np.asarray(cl, dtype=float).copy()
     out = np.zeros(lmax + 1, dtype=float)
@@ -570,6 +592,26 @@ def draw_null_overdensity(
 
     The field uses ``seed``; the counts use an independent stream derived from it.
 
+    Parameters
+    ----------
+    nside:
+        HEALPix resolution of the field and of ``good_pixels``.
+    good_pixels:
+        Boolean footprint mask, shape ``(12 * nside**2,)``.
+    n_total_footprint:
+        Number of galaxies in the footprint; sets the mean count per pixel and so
+        the shot noise.
+    z_max:
+        Upper edge of the single tophat redshift shell of the GLASS field.
+    seed:
+        Random seed of the field.
+    rand_factor:
+        Ratio of random to galaxy counts per pixel (default 2).
+    cl_amplitude, cl_slope, cl_input, lognormal_shift:
+        The spectrum of the field, as in :func:`generate_glass_delta_map`:
+        ``cl_input`` (typically from :func:`load_matched_cl`) takes precedence over
+        the power law ``cl_amplitude (l+1)^cl_slope``.
+
     Returns
     -------
     ``(n_good,)`` overdensity at ``good_pixels``.
@@ -609,6 +651,19 @@ def generate_glass_null_overdensity(
 
     Realisation ``k`` always uses ``seed + k``, so indices ``[k_start, k_start + n_mocks)``
     reproduce exactly the realisations a longer run would have drawn.
+
+    Parameters
+    ----------
+    n_mocks:
+        Number of realisations.
+    nside, good_pixels, n_total_footprint, z_max, rand_factor:
+        As in :func:`draw_null_overdensity`.
+    seed:
+        Seed of realisation 0; realisation ``k`` uses ``seed + k``.
+    k_start:
+        Index of the first realisation (default 0).
+    cl_amplitude, cl_slope, cl_input, lognormal_shift:
+        The spectrum of the field, as in :func:`generate_glass_delta_map`.
 
     Examples
     --------

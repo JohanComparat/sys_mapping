@@ -6,6 +6,22 @@
 
 - `scripts/zenodo/make_package.py`, the script that builds the template maps on Zenodo (doi:10.5281/zenodo.24600374) from the original files. It is the script distributed in the record, with an `--out` option for the output directory (default `~/data/zenodo/sys_mapping_templates_v1.4.6`).
 - `scripts/zenodo/ls_dr11/`, the scripts, modules and configuration of ls11-rmagGAL (commit `749d9ed`) and make-sample-ls11 (commit `8132765`) that made the Legacy Surveys DR11 maps of that record. The folder runs on its own from the DR11 randoms, the Gaia star-count maps and the summary table of the objects. `scripts/zenodo/README.md` gives the origin of each folder of the record, the input data and the steps.
+- `LikelihoodRatioResult`, `MockCatalogDict` and `make_response_grid` import from `sys_mapping` directly.
+
+### Fixed
+
+- `run_ls10_analysis.py` titles the weight map of a sample that is not an LS10 stellar-mass threshold with the sample name, outside math mode.
+
+### Documentation
+
+- Five tutorial notebooks under `docs/notebooks/`: the quickstart on one mock, from catalogues to per-galaxy weights, calibrated statistics, non-linear responses and ISD, and the survey templates from Zenodo.
+  Their outputs are committed and Read the Docs renders them without executing them; `docs/tools/run_notebooks.py` executes them in place, and a CI job executes them on reduced grids (`SYS_MAPPING_FAST=1`).
+- The quickstart page gives the methods, the smallest call and the list of tutorials; its worked example moved to the first notebook.
+- The documentation builds with `myst-nb` and with every Sphinx warning an error (`make -C docs strict`), in a new CI job; the `docs` extra installs what it needs.
+- The LS10 pages name the Gaia release of their templates, DR2, as the headers of the maps do, and the pipeline page says how to use the template maps on Zenodo with `--template-dir`.
+- Every page written by a script opens with a comment naming the script.
+- The README gives the PyPI install, the complete table of exported symbols and every documentation generator; the testing page gives the current counts and the coverage floor of 96%.
+- Docstrings: `run_decontamination` documents `ISD-<n>`, the ISD keywords and the diagnostics it returns; `draw_null_overdensity`, `generate_glass_null_overdensity`, `sanitise_cl`, `build_logdensity` and `load_simulation_catalog` have a Parameters section, and `isd_template_significance` documents `binning`, whose default differs from that of `run_decontamination`.
 
 ## [1.4.7] — 2026-11-27
 
@@ -46,7 +62,7 @@ The package code is that of 1.4.4; this release records a revision of the docume
 ### Fixed
 
 - `run_nuts` starts every chain inside the region where each pixel efficiency is at least `MIN_EFFICIENCY`.
-  Its random start draws `b` at scale 0.05, and on templates with long tails (Euclid TR1, six rotated templates) that start lay below the floor, where the log-density is −∞: the chains did not move, every draw was divergent and the acceptance was 0.
+  Its random start draws `b` at scale 0.05, and on six rotated templates with long tails that start lay below the floor, where the log-density is −∞: the chains did not move, every draw was divergent and the acceptance was 0.
   Each chain's `b` is now shrunk until every efficiency is at least 1/2.
   `run_nuts` warns when no proposal is accepted.
 
@@ -55,7 +71,7 @@ The package code is that of 1.4.4; this release records a revision of the docume
 ### Fixed
 
 - `generate_glass_delta_map` sets a negative Gaussian power to zero, with a warning, instead of stopping.
-  A spectrum matched on a small footprint (Euclid TR1 at NSIDE 1024, f_sky = 0.008) can have no lognormal realisation at a few multipoles, and the default GLASS regularisation raises on a negative diagonal.
+  A spectrum matched on a small footprint (f_sky ≈ 0.01 at NSIDE 1024) can have no lognormal realisation at a few multipoles, and the default GLASS regularisation raises on a negative diagonal.
   The GLASS `"clip"` method returns NaN for a single shell, so it is not an alternative.
   A spectrum without negative Gaussian power draws the same field as before.
 

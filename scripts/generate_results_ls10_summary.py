@@ -29,6 +29,8 @@ from pathlib import Path
 
 import numpy as np
 
+GENERATED = ".. This page is written by scripts/generate_results_ls10_summary.py; edit that script, not this file.\n\n"
+
 REPO = Path(__file__).resolve().parent.parent
 ISSUED = REPO / "data" / "sys_weights_auto"
 GRID = REPO / "data" / "sys_weights"
@@ -212,7 +214,7 @@ def summary_page(issued: list[dict], lrts: dict[str, dict], grids: dict[str, dic
     L += title("Systematic weights of the LS10 samples", "=")
     L += ["This page gives the per-galaxy systematic weights of the nine LS10 BGS volume-limited",
           "stellar-mass threshold samples, computed by ``scripts/run_ls10_analysis.py`` from",
-          "eleven templates (Gaia DR3 star counts and fluxes; LS10 extinction, depth, exposure",
+          "eleven templates (Gaia DR2 star counts and fluxes; LS10 extinction, depth, exposure",
           "count and PSF size).",
           "Each sample is issued at the finest NSIDE whose mean occupancy reaches 25 galaxies",
           "per pixel.",
@@ -431,12 +433,12 @@ def main() -> None:
             if src.exists():
                 shutil.copy2(src, FIG / src.name)
 
-    (DOCS / "results_ls10.rst").write_text(summary_page(issued, lrts, grids))
-    (DOCS / "results_ls10_recommendations.rst").write_text(recommendations_page(issued, lrts))
+    (DOCS / "results_ls10.rst").write_text(GENERATED + summary_page(issued, lrts, grids))
+    (DOCS / "results_ls10_recommendations.rst").write_text(GENERATED + recommendations_page(issued, lrts))
     for d in issued:
         anchor = _anchor(_mstar(d["sample_id"]))
         (DOCS / f"results_ls10_{anchor}.rst").write_text(
-            sample_page(d, lrts[d["sample_id"]], grids[d["sample_id"]]))
+            GENERATED + sample_page(d, lrts[d["sample_id"]], grids[d["sample_id"]]))
     print(f"wrote results_ls10.rst, results_ls10_recommendations.rst and {len(issued)} sample pages")
 
 

@@ -208,6 +208,19 @@ def mock_sandwich_covariance(
     -----
     Cost is one :math:`n_{\\rm sys} \\times n_{\\rm pix}` projection plus small dense inverses; the
     field ensemble is the only expensive input and is reused across all fits on the same basis.
+
+    Examples
+    --------
+    With white-noise mocks the sandwich reduces to the least-squares covariance,
+    about ``1 / n_pix`` per amplitude for unit-variance templates and noise:
+
+    >>> import numpy as np
+    >>> from sys_mapping import mock_sandwich_covariance
+    >>> rng = np.random.default_rng(0)
+    >>> delta_t = rng.standard_normal((2, 3000))
+    >>> cov = mock_sandwich_covariance(delta_t, rng.standard_normal((200, 3000)))
+    >>> cov.shape, bool(np.allclose(np.diag(cov) * 3000, 1, atol=0.3))
+    ((2, 2), True)
     """
     T = np.asarray(delta_t, dtype=np.float64)
     fields = np.asarray(mock_fields, dtype=np.float64)
@@ -330,8 +343,8 @@ def sample_covariance(samples: np.ndarray) -> np.ndarray:
     measured on ``n_real`` mock skies), returns the ``(n_bins, n_bins)`` sample covariance with the
     ``ddof=1`` (Bessel) normalization, so the covariance estimate itself is unbiased.
 
-    This is the **mock-ensemble** route to the :math:`w(\\theta)` covariance (the GLASS-mock primary
-    in the Euclid validation): build ``samples`` by measuring the same estimator on an ensemble of
+    This is the **mock-ensemble** route to the :math:`w(\\theta)` covariance (GLASS mocks of the
+    survey footprint): build ``samples`` by measuring the same estimator on an ensemble of
     *uncontaminated* mock realizations of the survey footprint.  When the covariance is to be
     *inverted* (for a :math:`\\chi^2` / GLS fit) multiply the inverse by :func:`hartlap_factor` to
     debias the precision.  For the parameter-level (template amplitude) analogue see
@@ -346,6 +359,14 @@ def sample_covariance(samples: np.ndarray) -> np.ndarray:
     Returns
     -------
     cov : (n_bins, n_bins) unbiased sample covariance.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from sys_mapping import sample_covariance
+    >>> samples = np.random.default_rng(0).standard_normal((500, 3))
+    >>> sample_covariance(samples).shape
+    (3, 3)
     """
     x = np.asarray(samples, dtype=np.float64)
     if x.ndim != 2:
@@ -378,6 +399,12 @@ def hartlap_factor(n_real: int, n_bins: int) -> float:
     Returns
     -------
     factor : float  Hartlap correction in ``(0, 1)``.
+
+    Examples
+    --------
+    >>> from sys_mapping import hartlap_factor
+    >>> round(hartlap_factor(100, 10), 3)     # (100 - 10 - 2) / (100 - 1)
+    0.889
     """
     if n_real <= n_bins + 2:
         raise ValueError(
@@ -403,6 +430,11 @@ def build_harmonic_precision(*args, **kwargs):
 
     Until then the calibrated error bars come from :func:`mock_sandwich_covariance` (parameter
     level).  Raising rather than returning a placeholder keeps callers honest.
+
+    Raises
+    ------
+    NotImplementedError
+        Always.
     """
     raise NotImplementedError(
         "build_harmonic_precision (theory-C_ell full-rank GLS) is a documented follow-up; "

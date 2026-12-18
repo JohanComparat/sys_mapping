@@ -173,6 +173,13 @@ def harmonic_bias(n_templates: int, ell: np.ndarray) -> np.ndarray:
     References
     ----------
     Elsner, Leistedt & Peiris 2016, MNRAS 456, 2095, Eq. 8.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from sys_mapping import harmonic_bias
+    >>> np.round(harmonic_bias(3, np.arange(1, 4)), 3)
+    array([-1.   , -0.6  , -0.429])
     """
     ell = np.asarray(ell, dtype=float)
     return -n_templates / (2.0 * ell + 1.0)

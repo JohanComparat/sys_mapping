@@ -92,31 +92,35 @@ clean :math:`w(\theta)`.
 Products and validation
 -----------------------
 
-Euclid matched spectra
-~~~~~~~~~~~~~~~~~~~~~~
+Matched spectra for other surveys
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Matched spectra exist for the nine LS10 samples, in ``matched_spectra/`` of the
 ``sys_mapping_benchmark`` repository.
-The Euclid samples have none, so no calibrated statistic (null, significance, mock LRT) can be
-issued for them.
-The work is to run ``characterisation/match_glass_to_data.py`` from that repository per Euclid
+A sample of another survey has no calibrated statistic (null, significance, mock LRT) until it has one.
+The work is to run ``characterisation/match_glass_to_data.py`` from that repository per
 sample and resolution, and pass the large-scale validation that
 :func:`~sys_mapping.glass_mocks.load_matched_cl` requires.
 
 Older result grids to re-run
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The following pages come from runs of code older than 1.4.0 and are to be regenerated with it:
+The following pages were run with 1.4.0:
 :doc:`results_validation`, :doc:`results_simulation_tests`,
 :doc:`results_systematic_tests`, :doc:`results_mock_analysis`,
 :doc:`results_real_template_validation`, :doc:`results_progressive_contamination`,
 :doc:`results_snr_preselection` and :doc:`results_benchmark`.
+Versions 1.4.1 to 1.4.4 changed the fits of every model carrying :math:`b` (the feasible region
+:math:`1 + b\cdot t \ge 1/20`, the L-BFGS refinement, the NUTS start), so the ``MCMC-comb``
+and likelihood-ratio rows of these pages are to be regenerated with the current version.
 
 NUTS divergences on the LS10 combined fit
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 At NSIDE 32 the LS10 ``MCMC-comb`` fit has about 7% divergent transitions, 277 to 279 of 4000,
 with either the dense or the diagonal mass matrix.
+This was measured before the feasible region and the NUTS start of 1.4.1 and 1.4.4, which
+remove one cause of divergences, and is to be measured again.
 The divergent region is not located.
 The work is to locate it from the divergent positions, then reparametrise or raise
 ``target_acceptance_rate`` (default 0.8) in :func:`~sys_mapping.nuts.run_nuts`.

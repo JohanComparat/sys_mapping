@@ -466,6 +466,13 @@ def inject_systematics(
         Multiplicative contamination amplitudes (shape ``(n_sys,)``).
     nside:
         HEALPix NSIDE used for pixelisation.
+    responses:
+        One :class:`~sys_mapping.contamination.TemplateResponse` (or ``None``) per
+        template.  When given, the contamination is the selection efficiency
+        :math:`(1 + \\delta_g)\\prod_i (1 + F_i(t_i))` of
+        :func:`~sys_mapping.contamination.apply_nonlinear_contamination`, and ``a`` and
+        ``b`` are not used; ``None`` (default) applies the linear model of
+        :func:`~sys_mapping.contamination.apply_contamination`.
 
     Returns
     -------
@@ -590,9 +597,18 @@ def save_simulation_catalog(
 def load_simulation_catalog(fits_path: str | Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, ContaminationConfig]:
     """Load a contaminated simulation catalog from FITS.
 
+    The inverse of :func:`save_simulation_catalog`.
+
+    Parameters
+    ----------
+    fits_path:
+        Path of a file written by :func:`save_simulation_catalog`.
+
     Returns
     -------
     ra, dec, z, weight_cont, config
+        Positions in degrees, redshifts, the contamination weight of each galaxy,
+        and the :class:`ContaminationConfig` read from the header.
     """
     from astropy.io import fits as afits
 

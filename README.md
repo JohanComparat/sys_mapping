@@ -33,7 +33,7 @@ Joint inference of multiplicative and additive systematics in galaxy clustering,
 
 | Method | Model | Estimation | Reference |
 |---|---|---|---|
-| OLS | Additive | Least-squares pixel regression | [Weaverdyck & Huterer 2021](https://arxiv.org/abs/2007.14499) |
+| OLS | Additive | Least-squares pixel regression | [Ross et al. 2011](https://ui.adsabs.harvard.edu/abs/2011MNRAS.417.1350R/abstract) |
 | ElasticNet | Additive | ℓ₁+ℓ₂-regularised regression, cross-validated | [Weaverdyck & Huterer 2021](https://arxiv.org/abs/2007.14499) |
 | MCMC-add | Additive | Exact Normal–Inverse-Gamma posterior | [Berlfein et al. 2024](https://arxiv.org/abs/2401.12293) |
 | MCMC-comb | Combined | BlackJAX NUTS with a dense mass matrix | [Berlfein et al. 2024](https://arxiv.org/abs/2401.12293) |
@@ -65,7 +65,7 @@ The Wilks χ² p-value assumes independent pixels, which the clustered field vio
 ## Pipeline
 
 ```
-Template FITS maps (LS10, Gaia)       scripts/archive/build_systematic_maps.py
+Template maps (LS10, Gaia, dust, ...)  Zenodo doi:10.5281/zenodo.24600374, scripts/zenodo/
         │
         ▼
 Galaxy and random catalogues ─► pixelise, overdensity, resolution by occupancy
@@ -95,7 +95,7 @@ print(result["preselect_indices"], result["a_hat"])
 ```
 
 With `preselect_method="isd"` the pre-selection null also sets the ISD stopping threshold.
-The [quickstart](https://sys-mapping.readthedocs.io/en/latest/quickstart.html) builds
+The [tutorials](https://sys-mapping.readthedocs.io/en/latest/quickstart.html#tutorials) build
 `delta_g`, `delta_t` and a matched null from catalogues.
 
 ---
@@ -174,12 +174,19 @@ All but `benchmark_corrfunc_vs_treecorr.py` take `--help`.
 | Script | Output |
 |---|---|
 | `generate_results_ls10_summary.py` | `docs/results_ls10.rst`, `docs/results_ls10_recommendations.rst` and the nine sample pages |
+| `run_ls10_analysis.py` | the section of `docs/results_ls10.rst` between its `auto-ls10` markers, unless `--no-rst` |
+| `plot_ls10_wtheta_corrected.py` | `docs/_static/results_ls10/wtheta_corrected_nside64.png` |
 | `plot_ls10_occupancy_products.py` | `docs/_static/results_ls10/wtheta_ratio_occupancy.png` |
 | `analyze_detectability_law.py` | `docs/detectability_law.rst`, figures and tables |
 | `make_survey_design_synthesis.py` | `docs/survey_design_synthesis.rst` and figures |
 | `coverage_report.py` | `docs/coverage.rst` from a coverage JSON, `jax_coverage.py` and an optional profile |
 | `plot_runtime_scaling.py` | `docs/_static/runtime_scaling.png` |
 | `plot_simulation_tests.py` | simulation-test figures under `docs/_static/` |
+| `plot_pedagogy_bias_broadening.py`, `plot_pedagogy_decontamination.py`, `plot_pedagogy_correction_budget.py` | the three figures of `docs/pedagogy_decontamination.rst` |
+| `../docs/generate_benchmark_page.py` | `docs/results_benchmark.rst` from the snapshot under `docs/_static/benchmark/` |
+| `../docs/tools/run_notebooks.py` | the outputs stored in `docs/notebooks/*.ipynb` |
+
+The pages these scripts write are edited through the scripts, not by hand.
 
 ---
 
@@ -204,24 +211,19 @@ kill -0 $(cat logs/ls10_analysis_<timestamp>.pid) && echo running
 
 ## Installation
 
-Version 1.4.0 installs from the tagged source:
-
 ```bash
-pip install "git+https://github.com/JohanComparat/sys_mapping@v1.4.0"
+pip install "sys-mapping[regression,glass]"     # version 1.4.7 from PyPI
 ```
 
+`regression` adds scikit-learn for ElasticNet, and `glass` adds GLASS for every calibrated null.
 For development:
-
-> **Maintainer setup.** On the development laptop, use the shared `dev` environment defined in `~/software/dev_env` (`conda activate dev`); this package is already installed there in editable mode. Do not create a separate environment for it: add missing dependencies to `~/software/dev_env` and rebuild.
 
 ```bash
 git clone https://github.com/JohanComparat/sys_mapping && cd sys_mapping
 mamba env create -f environment.yml
 mamba activate sys_map
-pip install -e ".[dev]"
+pip install -e ".[dev,regression,glass]"
 ```
-
-PyPI carries version 1.3.0 (`pip install sys-mapping`).
 
 ---
 
@@ -233,7 +235,7 @@ pytest --cov=sys_mapping      # full suite with branch coverage, run on main and
 ```
 
 The suite collects the docstring examples, checks JAX kernels against NumPy references, and records which public functions survive `jax.jit`, `jax.vmap` and `jax.grad`.
-Branch coverage is 98.0% and CI fails below 97%.
+CI fails below 96% branch coverage.
 Per-module coverage, the JAX share and the wall time by library are on the [coverage page](https://sys-mapping.readthedocs.io/en/latest/coverage.html);
 test counts per module are on the [testing page](https://sys-mapping.readthedocs.io/en/latest/testing.html).
 Real-data tests skip when `~/data/legacysurvey/dr10/systematics/` is absent.
@@ -262,8 +264,19 @@ SYS_MAPPING_ROOT=~/software/sys_mapping python characterisation/run_crossterm_bi
 ## Documentation
 
 ```bash
-cd docs && make html    # docs/_build/html/index.html
+pip install -e ".[docs]"
+make -C docs strict       # docs/_build/html/index.html; every warning is an error
+make -C docs notebooks    # execute the tutorial notebooks in place
 ```
+
+Five tutorial notebooks run the pipeline on synthetic mocks and on the public template maps:
+[quickstart](docs/notebooks/01_quickstart.ipynb),
+[catalogues to weights](docs/notebooks/02_catalogues_to_weights.ipynb),
+[calibrated statistics](docs/notebooks/03_calibrated_statistics.ipynb),
+[non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb) and
+[Zenodo templates](docs/notebooks/05_zenodo_templates.ipynb).
+Each runs in about a minute on a laptop CPU.
+Read the Docs renders their committed outputs; CI executes them on reduced grids.
 
 The documentation covers the method, the API, validation on mocks, the detectability law, and the LS10 BGS results: nine stellar-mass samples, each at the resolution its occupancy supports, with the same fits at NSIDE 32, 64 and 128 for comparison.
 
@@ -273,26 +286,25 @@ The documentation covers the method, the API, validation on mocks, the detectabi
 
 | Module | Public symbols |
 |---|---|
-| `contamination` | `apply_contamination`, `invert_contamination`, `apply_nonlinear_contamination`, `TemplateResponse`, `evaluate_response`, `compute_two_point_correction`, `pack_params`, `unpack_params`, `n_free_params` |
+| `contamination` | `apply_contamination`, `invert_contamination`, `apply_nonlinear_contamination`, `TemplateResponse`, `evaluate_response`, `compute_two_point_correction`, `pack_params`, `unpack_params`, `n_free_params`, `RESPONSE_KINDS` |
 | `likelihood` | `make_log_likelihood`, a compiled Gaussian or skew-normal log-likelihood |
 | `covariance` | `LowRankPrecision`, `build_lowrank_precision`, `build_harmonic_precision`, `mock_sandwich_covariance`, `method_marginalised_covariance`, `sample_covariance`, `hartlap_factor` |
 | `maps` | `pixelize_catalog`, `compute_overdensity`, `assign_template_values`, `standardise_on_footprint`, `choose_nside_by_occupancy`, `inverse_variance_pixel_weights`, `load_real_template`, `load_real_templates`, `generate_systematic_map`, `generate_systematic_maps`, `systematic_power_spectrum` |
 | `inference` | `run_additive_analytic`, `run_mcmc`, `make_log_prob`, `posterior_median_params`, `refine_to_mle`, `get_param_variance_from_chain`, `get_param_covariance_from_chain` |
 | `nuts` | `run_nuts`, `build_logdensity`, `default_n_chains` |
-| `correction` | `debias_params`, `debias_params_matrix`, `rotate_templates`, `transform_params_from_rotated`, `correct_two_point_function`, `correct_power_spectrum_harmonic` |
-| `model_selection` | `likelihood_ratio_test`, `lrt_from_maxima`, `lrt_null_distribution`, `snr_preselect`, `greedy_forward_select` |
-| `bootstrap` | `block_bootstrap_variance`, `jackknife_covariance` |
-| `regression` | `run_decontamination`, `method_comparison`, `elasticnet_contamination_fit`, `iterative_systematics_decontamination`, `polynomial_ols_decontamination` |
+| `correction` | `debias_params`, `debias_params_matrix`, `rotate_templates`, `transform_params_from_rotated`, `correct_two_point_function`, `correct_power_spectrum_harmonic`, `estimate_overcorrection_bias`, `debias_two_point_function` |
+| `model_selection` | `likelihood_ratio_test`, `lrt_from_maxima`, `lrt_null_distribution`, `snr_preselect`, `greedy_forward_select`, `LikelihoodRatioResult`, `SnrPreselectionResult`, `GreedyForwardSelectionResult`, `ForwardSelectionRound` |
+| `bootstrap` | `block_bootstrap_variance`, `jackknife_covariance`, `assign_spatial_patches` |
+| `regression` | `run_decontamination`, `method_comparison`, `elasticnet_contamination_fit`, `iterative_systematics_decontamination`, `polynomial_ols_decontamination`, `ISDResult`, `ISDStep` |
 | `diagnostics` | `calibrated_template_significance`, `residual_template_correlation_test`, `isd_template_significance`, `isd_marginal_fit`, `snr_template_ranking`, `null_test_cross_correlations`, `vet_templates_against_tracer`, `footprint_mask_diagnostics` |
 | `mocks` | `generate_lognormal_field`, `make_galactic_mask`, `make_mock_catalog`, `make_mock_suite`, `MockCatalog` |
-| `glass_mocks` | `load_matched_cl`, `draw_null_overdensity`, `generate_glass_null_overdensity`, `generate_glass_delta_map`, `generate_glass_fullsky_mock`, `measure_nz`, `sanitise_cl`, `sample_positions_from_delta` |
-| `simulation` | `ContaminationConfig`, `LEVELS`, `make_contamination_grid`, `load_uchuu_mock`, `load_systematic_maps`, `apply_footprint_mask`, `inject_systematics`, `run_wtheta_recovery` |
+| `glass_mocks` | `load_matched_cl`, `draw_null_overdensity`, `generate_glass_null_overdensity`, `generate_glass_delta_map`, `generate_glass_fullsky_mock`, `measure_nz`, `sanitise_cl`, `sample_positions_from_delta`, `MockCatalogDict` |
+| `simulation` | `ContaminationConfig`, `LEVELS`, `make_contamination_grid`, `load_uchuu_mock`, `load_systematic_maps`, `apply_footprint_mask`, `inject_systematics`, `run_wtheta_recovery`, `make_response_grid`, `DEFAULT_MAP_NAMES`, `DEFAULT_METHODS`, `save_simulation_catalog`, `load_simulation_catalog` |
 | `power_spectrum` | `measure_pseudo_cl`, `subtract_template_cl`, `harmonic_bias`, `mode_projection_bias` |
 | `utils` | `template_correlation_matrix`, `measure_two_point_function`, `measure_two_point_function_corrfunc`, `measure_cross_two_point_function`, `measure_kk_correlation_treecorr`, `measure_kk_correlation_corrfunc`, `measure_kk_covariance_treecorr`, `compute_covariance_matrix`, `compute_amplitude_bias` |
 | `plotting` | `METHOD_COLORS`, `METHOD_LINESTYLES`, `METHOD_MARKERS`, `METHOD_LABELS`, `METHOD_ORDER` |
 
-The symbols above import from `sys_mapping` directly;
-`LikelihoodRatioResult` imports from `sys_mapping.model_selection`.
+The symbols above import from `sys_mapping` directly.
 
 ---
 

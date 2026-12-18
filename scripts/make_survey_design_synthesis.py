@@ -26,6 +26,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+GENERATED = ".. This page is written by scripts/make_survey_design_synthesis.py; edit that script, not this file.\n\n"
+
 REPO = Path(__file__).resolve().parent.parent
 STATIC = REPO / "docs" / "_static" / "survey_design_synthesis"
 RST = REPO / "docs" / "survey_design_synthesis.rst"
@@ -527,7 +529,7 @@ def write_rst(ls10, sweep_run):
     else:
         body = body.replace("%%MCMCAGREE%%", "0.1%").replace("%%MCMCCELLS%%", "240")
         print("[synthesis] NOTE: no MCMC anchors found — quoting the recorded 0.1 %")
-    RST.write_text(body)
+    RST.write_text(GENERATED + body)
     return RST
 
 

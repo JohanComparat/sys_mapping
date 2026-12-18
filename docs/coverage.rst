@@ -1,3 +1,5 @@
+.. This page is written by scripts/coverage_report.py; edit that script, not this file.
+
 Test and JAX coverage
 =====================
 
