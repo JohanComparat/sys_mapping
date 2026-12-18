@@ -15,6 +15,7 @@ The first pass splits in magnitude only; the colour splits will be chosen from t
 | `03_match_sweeps.py` | Gaia files, sweeps of one region | `$STARS_OUT_DIR/matched/<region>/<sweep>_gaia.fits` and `_lspsf.fits` |
 | `04_completeness.py` | matched files | `completeness/G95_NSIDE_0064.fits`, global curve, G − r fit |
 | `05_bin_catalogues.py` | matched files, G95 map | `catalogues/stars_G<lo>_<hi>.fits` |
+| `06_make_templates.py` | catalogues, LS randoms (4 files per region) | `templates/<nside>/STARS_<bin>_NSIDE_<nside>.fits` (density, deg⁻²), counts, footprint fraction; N_side 1024, \|b\| > 20°, no mask |
 
 `common.py` holds the paths (environment variables `STARS_GAIA_DIR`, `STARS_LS_DIR`, `STARS_OUT_DIR`), the column lists and the magnitude bins (G < 16, 16–18, 18–19, 19–20, 20–21.5).
 
