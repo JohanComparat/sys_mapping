@@ -13,7 +13,7 @@ This page gives the share of ``sys_mapping`` that the test suite exercises and t
 Test coverage
 -------------
 
-The test suite covers 2463 of 2493 statements (98.8%) and 542 of 572 branches (94.8%), 98.0% combined; the table gives the coverage per module.
+The test suite covers 2463 of 2493 statements (98.8%) and 541 of 572 branches (94.6%), 98.0% combined; the table gives the coverage per module.
 Docstring examples run as part of the suite.
 CI measures the same coverage, branches included, on every push and fails below the ``fail_under`` value in ``pyproject.toml``; tests that need the LS10 and Gaia maps or the Uchuu mocks are skipped there.
 
@@ -32,7 +32,7 @@ CI measures the same coverage, branches included, on every push and fails below 
    "likelihood.py", "50", "100.0", "10", "100.0", "100.0"
    "maps.py", "137", "100.0", "46", "95.7", "98.9"
    "mocks.py", "121", "100.0", "24", "100.0", "100.0"
-   "model_selection.py", "250", "99.6", "38", "97.4", "99.3"
+   "model_selection.py", "250", "99.6", "38", "94.7", "99.0"
    "nuts.py", "111", "99.1", "24", "95.8", "98.5"
    "plotting.py", "5", "100.0", "0", "—", "100.0"
    "power_spectrum.py", "45", "100.0", "12", "100.0", "100.0"
