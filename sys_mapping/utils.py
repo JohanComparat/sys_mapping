@@ -610,8 +610,8 @@ def measure_kk_covariance_treecorr(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Angular scalar-field :math:`w(\\theta)` (KK) with a spatial jack-knife covariance.
 
-    Same estimator as :func:`measure_kk_correlation_treecorr` — the pixel-overdensity KK the
-    Euclid real-data pipeline uses — but the catalog is split into ``npatch`` spatial patches so
+    Same estimator as :func:`measure_kk_correlation_treecorr` — the pixel-overdensity KK of a
+    real-data pipeline — but the catalog is split into ``npatch`` spatial patches so
     TreeCorr's leave-one-patch-out jack-knife returns the **full** ``(nbins, nbins)`` covariance
     from a *single* realization.  This is the data-internal route to a :math:`w(\\theta)`
     covariance (no mocks needed); cross-check it against the mock-ensemble

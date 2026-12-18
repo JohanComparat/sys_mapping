@@ -212,8 +212,6 @@ pip install "git+https://github.com/JohanComparat/sys_mapping@v1.4.0"
 
 For development:
 
-> **Maintainer setup.** On the development laptop, use the shared `dev` environment defined in `~/software/dev_env` (`conda activate dev`); this package is already installed there in editable mode. Do not create a separate environment for it: add missing dependencies to `~/software/dev_env` and rebuild.
-
 ```bash
 git clone https://github.com/JohanComparat/sys_mapping && cd sys_mapping
 mamba env create -f environment.yml

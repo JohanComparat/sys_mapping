@@ -92,14 +92,13 @@ clean :math:`w(\theta)`.
 Products and validation
 -----------------------
 
-Euclid matched spectra
-~~~~~~~~~~~~~~~~~~~~~~
+Matched spectra for other surveys
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Matched spectra exist for the nine LS10 samples, in ``matched_spectra/`` of the
 ``sys_mapping_benchmark`` repository.
-The Euclid samples have none, so no calibrated statistic (null, significance, mock LRT) can be
-issued for them.
-The work is to run ``characterisation/match_glass_to_data.py`` from that repository per Euclid
+A sample of another survey has no calibrated statistic (null, significance, mock LRT) until it has one.
+The work is to run ``characterisation/match_glass_to_data.py`` from that repository per
 sample and resolution, and pass the large-scale validation that
 :func:`~sys_mapping.glass_mocks.load_matched_cl` requires.
 

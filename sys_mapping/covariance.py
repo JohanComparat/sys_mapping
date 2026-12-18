@@ -330,8 +330,8 @@ def sample_covariance(samples: np.ndarray) -> np.ndarray:
     measured on ``n_real`` mock skies), returns the ``(n_bins, n_bins)`` sample covariance with the
     ``ddof=1`` (Bessel) normalization, so the covariance estimate itself is unbiased.
 
-    This is the **mock-ensemble** route to the :math:`w(\\theta)` covariance (the GLASS-mock primary
-    in the Euclid validation): build ``samples`` by measuring the same estimator on an ensemble of
+    This is the **mock-ensemble** route to the :math:`w(\\theta)` covariance (GLASS mocks of the
+    survey footprint): build ``samples`` by measuring the same estimator on an ensemble of
     *uncontaminated* mock realizations of the survey footprint.  When the covariance is to be
     *inverted* (for a :math:`\\chi^2` / GLS fit) multiply the inverse by :func:`hartlap_factor` to
     debias the precision.  For the parameter-level (template amplitude) analogue see

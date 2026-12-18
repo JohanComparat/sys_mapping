@@ -46,7 +46,7 @@ The package code is that of 1.4.4; this release records a revision of the docume
 ### Fixed
 
 - `run_nuts` starts every chain inside the region where each pixel efficiency is at least `MIN_EFFICIENCY`.
-  Its random start draws `b` at scale 0.05, and on templates with long tails (Euclid TR1, six rotated templates) that start lay below the floor, where the log-density is −∞: the chains did not move, every draw was divergent and the acceptance was 0.
+  Its random start draws `b` at scale 0.05, and on six rotated templates with long tails that start lay below the floor, where the log-density is −∞: the chains did not move, every draw was divergent and the acceptance was 0.
   Each chain's `b` is now shrunk until every efficiency is at least 1/2.
   `run_nuts` warns when no proposal is accepted.
 
@@ -55,7 +55,7 @@ The package code is that of 1.4.4; this release records a revision of the docume
 ### Fixed
 
 - `generate_glass_delta_map` sets a negative Gaussian power to zero, with a warning, instead of stopping.
-  A spectrum matched on a small footprint (Euclid TR1 at NSIDE 1024, f_sky = 0.008) can have no lognormal realisation at a few multipoles, and the default GLASS regularisation raises on a negative diagonal.
+  A spectrum matched on a small footprint (f_sky ≈ 0.01 at NSIDE 1024) can have no lognormal realisation at a few multipoles, and the default GLASS regularisation raises on a negative diagonal.
   The GLASS `"clip"` method returns NaN for a single shell, so it is not an alternative.
   A spectrum without negative Gaussian power draws the same field as before.
 

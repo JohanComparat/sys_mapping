@@ -189,7 +189,7 @@ def _chain_runner(n_sys, model, use_skewed, prior_scale_a, prior_scale_b, precis
 
         # chain_method: "vmap" runs every chain at once — fastest, but it holds all
         # chains' NUTS trajectories live simultaneously, which OOMs on large-n_pix
-        # footprints (the ~94k-pixel Euclid TR1 combined fit) and forced callers down
+        # footprints (a combined fit on ~10^5 pixels) and forced callers down
         # to n_chains=1, where R-hat is undefined.  "sequential" (lax.map) runs one
         # chain at a time for ~1/n_chains of the peak memory at similar total work, so
         # multi-chain R-hat becomes affordable on the full footprint.
