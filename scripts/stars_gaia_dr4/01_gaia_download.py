@@ -74,25 +74,40 @@ def query(pix: int) -> str:
     return query_range(pix * common.SID_PER_PIX, (pix + 1) * common.SID_PER_PIX - 1)
 
 
-def fetch(url: str, lo: int, hi: int, retries: int = 5) -> Table:
-    """Rows of the source_id range [lo, hi], split in four sub-ranges whenever a query hits ROW_CAP."""
+def split4(lo: int, hi: int) -> list[tuple[int, int]]:
+    step = (hi - lo + 1) // 4
+    if step < 1:
+        raise RuntimeError(f"[{lo}, {hi}]: range cannot be split further")
+    edges = [lo, lo + step, lo + 2 * step, lo + 3 * step, hi + 1]
+    return [(a, b - 1) for a, b in zip(edges[:-1], edges[1:])]
+
+
+def fetch(url: str, lo: int, hi: int, retries: int = 8) -> Table:
+    """Rows of the source_id range [lo, hi].
+
+    The range is split in four sub-ranges when a query returns ROW_CAP rows or times out (HTTP 408);
+    other errors (503 while the archive is unavailable, broken replies) are retried with waits
+    doubling from 30 s up to 30 min.
+    """
     for attempt in range(retries):
         try:
             t = tap_sync(url, query_range(lo, hi))
             break
+        except requests.HTTPError as err:
+            if err.response is not None and err.response.status_code == 408:
+                print(f"[{lo}, {hi}]: timeout, split in four", file=sys.stderr, flush=True)
+                return vstack([fetch(url, a, b, retries) for a, b in split4(lo, hi)])
+            msg = str(err)
         except (requests.RequestException, ValueError) as err:
-            wait = 30 * 2 ** attempt
-            print(f"[{lo}, {hi}]: {err}; retry in {wait} s", file=sys.stderr, flush=True)
-            time.sleep(wait)
+            msg = str(err)
+        wait = min(30 * 2 ** attempt, 1800)
+        print(f"[{lo}, {hi}]: {msg}; retry in {wait} s", file=sys.stderr, flush=True)
+        time.sleep(wait)
     else:
         raise RuntimeError(f"[{lo}, {hi}]: failed after {retries} attempts")
     if len(t) < ROW_CAP:
         return t
-    step = (hi - lo + 1) // 4
-    if step < 1:
-        raise RuntimeError(f"[{lo}, {hi}]: {len(t)} rows in a range that cannot be split")
-    edges = [lo, lo + step, lo + 2 * step, lo + 3 * step, hi + 1]
-    return vstack([fetch(url, a, b - 1, retries) for a, b in zip(edges[:-1], edges[1:])])
+    return vstack([fetch(url, a, b, retries) for a, b in split4(lo, hi)])
 
 
 def download(url: str, pix: int, redo_capped: bool = False) -> int:
@@ -134,12 +149,20 @@ def main():
         _, b = hp.Rotator(coord=["C", "G"])(ra, dec, lonlat=True)
         pixels = pixels[np.abs(b) + 2.2 >= a.min_abs_b]
         print(f"{len(pixels)} pixels with |b| >= {a.min_abs_b} deg somewhere", flush=True)
+    failed = []
     for pix in pixels:
         pix = int(pix)
-        n = download(url, pix, a.redo_capped)
+        try:
+            n = download(url, pix, a.redo_capped)
+        except RuntimeError as err:  # left for a later run (the old file, if any, is kept)
+            failed.append(pix)
+            print(f"pix {pix:05d}: FAILED ({err})", flush=True)
+            continue
         if n >= 0:
             total += n
             print(f"pix {pix:05d}: {n} rows (total {total})", flush=True)
+    print(f"done: {total} rows; {len(failed)} pixels failed: {failed}", flush=True)
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == "__main__":
