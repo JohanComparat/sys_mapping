@@ -44,12 +44,12 @@ source scripts/stars_gaia_dr4/cc_env.sh
 python scripts/stars_gaia_dr4/01_gaia_download.py --check-schema   # login node: the workers have no internet
 python scripts/stars_gaia_dr4/01_gaia_download.py                  # resumes; --pix FIRST STOP for a range
 bash scripts/stars_gaia_dr4/02_ls_north_download.sh
-sbatch -a 0-31 -t 12:00:00 --mem 16G -J stars_match scripts/stars_gaia_dr4/job.sh 03_match_sweeps.py --region south
-sbatch -a 0-15 -t 12:00:00 --mem 16G -J stars_match scripts/stars_gaia_dr4/job.sh 03_match_sweeps.py --region north
-sbatch -t 12:00:00 --mem 32G -J stars_compl scripts/stars_gaia_dr4/job.sh 04_completeness.py
-sbatch -t 12:00:00 --mem 32G -J stars_bins  scripts/stars_gaia_dr4/job.sh 05_bin_catalogues.py
-sbatch -t 12:00:00 --mem 32G -J stars_tmpl  scripts/stars_gaia_dr4/job.sh 06_make_templates.py
-sbatch -t 12:00:00 --mem 16G -J stars_sub   scripts/stars_gaia_dr4/job.sh 07_subsample.py
+sbatch -a 0-31 -t 12:00:00 -c 1 --mem 16G -J stars_match scripts/stars_gaia_dr4/job.sh 03_match_sweeps.py --region south
+sbatch -a 0-15 -t 12:00:00 -c 1 --mem 16G -J stars_match scripts/stars_gaia_dr4/job.sh 03_match_sweeps.py --region north
+sbatch -t 12:00:00 -c 1 --mem 32G -J stars_compl scripts/stars_gaia_dr4/job.sh 04_completeness.py
+sbatch -t 12:00:00 -c 1 --mem 32G -J stars_bins  scripts/stars_gaia_dr4/job.sh 05_bin_catalogues.py
+sbatch -t 12:00:00 -c 1 --mem 32G -J stars_tmpl  scripts/stars_gaia_dr4/job.sh 06_make_templates.py
+sbatch -t 12:00:00 -c 1 --mem 16G -J stars_sub   scripts/stars_gaia_dr4/job.sh 07_subsample.py
 ```
 
 The matching needs 16 GB per task at high latitude, and up to 36 GB for the sweeps of the Large Magellanic Cloud (RA 75–80°, Dec < −65°); rerun failed sweeps with `--sweeps <names>` and `--mem 96G`.
