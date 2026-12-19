@@ -4,7 +4,8 @@ This folder turns a slim download of Gaia DR4 and the Legacy Surveys DR11 sweeps
 Each source carries its Gaia astrometry and photometry and the dereddened g, r, i, z, W1 and W2 magnitudes of its Legacy Surveys counterpart.
 The catalogues serve to build stellar-contamination templates for galaxy samples of about 10 galaxies per arcmin², at any N_side.
 
-The first pass splits in magnitude only; the colour splits will be chosen from the colour distributions of these catalogues.
+The first pass splits in magnitude only, in ten bins of G, six of them below G = 16; the colour splits will be chosen from the colour distributions of these catalogues.
+A separate all-sky catalogue of the stars brighter than G = 16 gives their positions at chosen epochs, for masking.
 
 ## Steps
 
@@ -15,10 +16,11 @@ The first pass splits in magnitude only; the colour splits will be chosen from t
 | `03_match_sweeps.py` | Gaia files, sweeps of one region | `$STARS_OUT_DIR/matched/<region>/<sweep>_gaia.fits` and `_lspsf.fits` |
 | `04_completeness.py` | matched files | `completeness/G95_NSIDE_0064.fits`, global curve, G − r fit |
 | `05_bin_catalogues.py` | matched files, G95 map | `catalogues/stars_G<lo>_<hi>.fits` |
-| `06_make_templates.py` | catalogues, LS randoms (4 files per region) | `templates/<nside>/STARS_<bin>_NSIDE_<nside>.fits` (density, deg⁻²), counts, footprint fraction; N_side 1024, \|b\| > 20°, no mask |
+| `06_make_templates.py` | catalogues, LS randoms (4 files per region) | `templates/<nside>/STARS_<bin>_NSIDE_<nside>.fits` (density, deg⁻²), counts, footprint fraction; N_side 1024, \|b\| > 20°, LMC masked (10° radius), no other mask |
 | `07_subsample.py` | catalogues | `subsample/stars_sub_0.010.fits`: 1 per cent of the sources at \|b\| > 20°, all bins, with the column `GBIN` |
+| `08_bright_stars.py` | Gaia files | `bright/gaia_dr4_bright_G16.0.fits`: every Gaia source with G < 16, all sky, with `RA_<epoch>`, `DEC_<epoch>` and `POS_ERR_<epoch>` (2016.0 and 2025.0 by default) |
 
-`common.py` holds the paths (environment variables `STARS_GAIA_DIR`, `STARS_LS_DIR`, `STARS_OUT_DIR`), the column lists and the magnitude bins (G < 16, 16–18, 18–19, 19–20, 20–21.5).
+`common.py` holds the paths (environment variables `STARS_GAIA_DIR`, `STARS_LS_DIR`, `STARS_OUT_DIR`), the column lists and the magnitude bins (G < 10, 10–12, 12–13, 13–14, 14–15, 15–16, 16–18, 18–19, 19–20, 20–21.5) and the circles masked around the Magellanic Clouds.
 
 Each Gaia pixel file is one `source_id` range, since `source_id` divided by 2³⁵ is the level-12 HEALPix index.
 `01_gaia_download.py --check-schema` compares the requested columns with the archive before a full download.
@@ -31,6 +33,11 @@ Compact galaxies and quasars classified PSF lower the fraction at the faint end,
 A catalogue keeps the sources brighter than the G95 of their pixel.
 
 The north (BASS/MzLS) photometry is used at Dec > 32.375° in the Galactic north and the south (DECam) photometry elsewhere, as in DESI.
+The bright-star catalogue moves each Gaia position from J2017.5 to each epoch along its proper motion on the sphere; it agrees with `astropy` `apply_space_motion` to better than 0.1 µas when radial velocity and perspective acceleration are neglected.
+Its position error adds the J2017.5 error and the proper-motion error times the elapsed time, in quadrature.
+Sources without proper motion (two-parameter solutions, `HAS_PM` False) keep their J2017.5 position.
+Stars brighter than about G = 3 are missing from Gaia, and bright stars may be missing in the Galactic-plane files cut at 50 000 rows (`GAIA_CAPPED`).
+
 `IS_STAR` flags sources with parallax or proper motion above 3σ, or else a point-source morphology; the catalogues keep every source, so that other cuts can be made later.
 
 ## Running on a cluster
@@ -50,6 +57,7 @@ sbatch -t 12:00:00 -c 1 --mem 32G -J stars_compl scripts/stars_gaia_dr4/job.sh 0
 sbatch -t 12:00:00 -c 1 --mem 32G -J stars_bins  scripts/stars_gaia_dr4/job.sh 05_bin_catalogues.py
 sbatch -t 12:00:00 -c 1 --mem 32G -J stars_tmpl  scripts/stars_gaia_dr4/job.sh 06_make_templates.py
 sbatch -t 12:00:00 -c 1 --mem 16G -J stars_sub   scripts/stars_gaia_dr4/job.sh 07_subsample.py
+sbatch -t 12:00:00 -c 1 --mem 48G -J stars_bright scripts/stars_gaia_dr4/job.sh 08_bright_stars.py
 ```
 
 The matching needs 16 GB per task at high latitude, and up to 36 GB for the sweeps of the Large Magellanic Cloud (RA 75–80°, Dec < −65°); rerun failed sweeps with `--sweeps <names>` and `--mem 96G`.

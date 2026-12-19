@@ -9,7 +9,8 @@ float32, N_side 1024 by default) of the star surface density [deg^-2]:
 where f is the fraction of the pixel inside the Legacy Surveys footprint, measured with the
 randoms (``<region>/randoms/randoms-<region>-1-<k>.fits``, 2500 deg^-2 each; the north randoms
 are used where ``common.in_north``, the south ones elsewhere, as for the stars). No mask is
-applied. Pixels at |b| <= 20 deg (pixel centre) or with f < --min-frac are UNSEEN.
+applied, except around the Magellanic Clouds named by --mask (circles of ``common.CLOUDS``; the LMC
+by default). Pixels at |b| <= 20 deg (pixel centre), in a masked cloud or with f < --min-frac are UNSEEN.
 
 Writes ``$STARS_OUT_DIR/templates/<nside:04d>/``: ``FOOTPRINT_FRAC_NSIDE_<nside>.fits`` and, per
 catalogue, ``STARS_<bin>_NSIDE_<nside>.fits`` (density) and ``STARS_<bin>_COUNT_NSIDE_<nside>.fits``.
@@ -60,8 +61,12 @@ def random_counts(nside: int, files: list[int]) -> np.ndarray:
     return counts
 
 
-def write(path, m, name, unit, nside, extra=()):
-    hdr = [("NSIDE_IN", nside, "N_side"), ("B_MIN", B_MIN, "pixels at |b| <= B_MIN are UNSEEN [deg]")] + list(extra)
+def write(path, m, name, unit, nside, extra=(), mask=()):
+    hdr = [("NSIDE_IN", nside, "N_side"), ("B_MIN", B_MIN, "pixels at |b| <= B_MIN are UNSEEN [deg]")]
+    for c in mask:
+        r0, d0, rad = common.CLOUDS[c]
+        hdr.append((f"MASK_{c}", f"{r0} {d0} {rad}", "UNSEEN within: RA Dec radius [deg]"))
+    hdr += list(extra)
     hp.write_map(str(path), m.astype(np.float32), nest=False, coord="C", column_names=[name[:68]],
                  column_units=unit, extra_header=hdr, overwrite=True, dtype=np.float32)
 
@@ -71,6 +76,8 @@ def main():
     p.add_argument("--nside", type=int, default=1024)
     p.add_argument("--randoms", nargs="+", type=int, default=[0, 1, 2, 3], help="random file indices k")
     p.add_argument("--min-frac", type=float, default=0.0, help="UNSEEN below this footprint fraction")
+    p.add_argument("--mask", nargs="*", default=["LMC"], choices=sorted(common.CLOUDS),
+                   help="clouds to mask (pixel centre within the circle); none: --mask")
     p.add_argument("--all-sources", action="store_true", help="count every source, not only IS_STAR")
     a = p.parse_args()
 
@@ -79,6 +86,10 @@ def main():
     outdir.mkdir(parents=True, exist_ok=True)
     area = hp.nside2pixarea(nside, degrees=True)
     lat_ok = galactic_b_ok(nside)
+    ra_c, dec_c = hp.pix2ang(nside, np.arange(hp.nside2npix(nside)), lonlat=True)
+    lat_ok &= ~common.in_clouds(ra_c, dec_c, a.mask)
+    for old in outdir.glob("STARS_*.fits"):  # bins of an earlier run
+        old.unlink()
 
     nrand = random_counts(nside, a.randoms)
     nfiles = len(a.randoms)
@@ -86,7 +97,7 @@ def main():
     seen = lat_ok & (frac > a.min_frac) & (nrand > 0)
     fmap = np.where(seen, frac, hp.UNSEEN)
     write(outdir / f"FOOTPRINT_FRAC_NSIDE_{nside:04d}.fits", fmap, "FOOTPRINT_FRAC", "", nside,
-          [("NRAND_F", nfiles, "random files per region")])
+          [("NRAND_F", nfiles, "random files per region")], a.mask)
     print(f"footprint: {seen.sum()} pixels, {(frac[seen]).sum() * area:.0f} deg2 at |b| > {B_MIN}", flush=True)
 
     for cat in sorted((common.OUT_DIR / "catalogues").glob("stars_*.fits")):
@@ -104,8 +115,8 @@ def main():
             dens = np.where(seen, count / (area * frac), hp.UNSEEN)
         cmap = np.where(seen, count, hp.UNSEEN)
         sel = "all" if a.all_sources else "IS_STAR"
-        write(outdir / f"{name}_NSIDE_{nside:04d}.fits", dens, name, "deg-2", nside, [("SELECT", sel, "sources counted")])
-        write(outdir / f"{name}_COUNT_NSIDE_{nside:04d}.fits", cmap, name + "_COUNT", "", nside, [("SELECT", sel, "sources counted")])
+        write(outdir / f"{name}_NSIDE_{nside:04d}.fits", dens, name, "deg-2", nside, [("SELECT", sel, "sources counted")], a.mask)
+        write(outdir / f"{name}_COUNT_NSIDE_{nside:04d}.fits", cmap, name + "_COUNT", "", nside, [("SELECT", sel, "sources counted")], a.mask)
         print(f"{cat.name}: {count[seen].sum()} sources in the footprint, median density "
               f"{np.median(dens[seen]):.1f} deg-2", flush=True)
 

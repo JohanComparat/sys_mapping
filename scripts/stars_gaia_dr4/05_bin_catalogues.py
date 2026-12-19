@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Star catalogues in bins of Gaia G magnitude (first pass; colour splits come later).
+"""Star catalogues in bins of Gaia G magnitude, finer below G = 16 (colour splits come later).
 
 Reads every ``matched/<region>/*_gaia.fits``, keeps the sources with G below the completeness
 limit of their N_side 64 pixel (``G95`` map of 04_completeness.py; ``--g-max`` caps it), adds
@@ -66,8 +66,8 @@ def main():
     outdir = common.OUT_DIR / "catalogues"
     outdir.mkdir(parents=True, exist_ok=True)
     paths = [outdir / bin_name(lo, hi) for lo, hi in common.G_BINS]
-    for path in paths:  # rebuilt from scratch
-        path.unlink(missing_ok=True)
+    for path in outdir.glob("stars_G*.fits"):  # rebuilt from scratch, old bins included
+        path.unlink()
     handles = [fitsio.FITS(str(pth), "rw") for pth in paths]
     counts = np.zeros(len(paths), np.int64)
 

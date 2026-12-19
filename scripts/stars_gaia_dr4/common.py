@@ -51,8 +51,12 @@ LS_COLUMNS = (
 )
 MATCH_RADIUS_ARCSEC = 1.0
 
-# First pass: magnitude bins in Gaia G only; colour splits are chosen later from these catalogues.
-G_BINS = [(-np.inf, 16.0), (16.0, 18.0), (18.0, 19.0), (19.0, 20.0), (20.0, 21.5)]
+# Magnitude bins in Gaia G only, finer at the bright end; colour splits are chosen later.
+G_BINS = [(-np.inf, 10.0), (10.0, 12.0), (12.0, 13.0), (13.0, 14.0), (14.0, 15.0), (15.0, 16.0),
+          (16.0, 18.0), (18.0, 19.0), (19.0, 20.0), (20.0, 21.5)]
+
+# Regions masked in the templates: name -> (RA, Dec, radius) [deg].
+CLOUDS = {"LMC": (80.894, -69.756, 10.0), "SMC": (13.187, -72.829, 5.0)}
 
 
 LS_STRINGS = {"TYPE": "S4", "REF_CAT": "S2"}
@@ -132,6 +136,33 @@ def propagate(ra, dec, pmra, pmdec, dt_yr):
     ra2 = ra + dt_yr * pmra / 3.6e6 / np.where(cosd > 1e-6, cosd, 1e-6)
     dec2 = dec + dt_yr * pmdec / 3.6e6
     return np.mod(ra2, 360.0), dec2
+
+
+def propagate_sphere(ra, dec, pmra, pmdec, dt_yr):
+    """Position after ``dt_yr`` years of uniform proper motion, on the sphere [deg].
+
+    The source moves along the tangent vector ``pmra * e_ra + pmdec * e_dec`` (mas/yr, pmra includes
+    cos dec) and the position is renormalised, which is valid at the poles; radial velocity and
+    perspective acceleration are neglected. NaN proper motions give no motion.
+    """
+    ra_r, dec_r = np.radians(ra), np.radians(dec)
+    pmra = np.nan_to_num(np.asarray(pmra, float)) * np.radians(1 / 3.6e6)
+    pmdec = np.nan_to_num(np.asarray(pmdec, float)) * np.radians(1 / 3.6e6)
+    sa, ca, sd, cd = np.sin(ra_r), np.cos(ra_r), np.sin(dec_r), np.cos(dec_r)
+    x = cd * ca + dt_yr * (-sa * pmra - sd * ca * pmdec)
+    y = cd * sa + dt_yr * (ca * pmra - sd * sa * pmdec)
+    z = sd + dt_yr * cd * pmdec
+    return np.mod(np.degrees(np.arctan2(y, x)), 360.0), np.degrees(np.arctan2(z, np.hypot(x, y)))
+
+
+def in_clouds(ra, dec, names) -> np.ndarray:
+    """True within the circles of ``CLOUDS[name]`` for the given names."""
+    out = np.zeros(np.shape(ra), bool)
+    v = unit_vectors(np.atleast_1d(ra), np.atleast_1d(dec))
+    for name in names:
+        r0, d0, rad = CLOUDS[name]
+        out |= (v @ unit_vectors([r0], [d0])[0]) > np.cos(np.radians(rad))
+    return out
 
 
 def flux_to_mag(flux, mw=None) -> np.ndarray:
