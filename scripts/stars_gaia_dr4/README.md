@@ -88,3 +88,9 @@ The global G95 is 20.40; per N_side 64 pixel, the median is 20.80 and the 5th pe
 At |b| > 20°, the footprint covers 26 306 deg² and holds 1.9 × 10⁸ sources below G95.
 
 On three south sweeps (75 deg² at b ≈ −60°), with the Gaia DR3 values of the sweeps standing in for DR4, we find 2 130 sources per deg² below G95 and G95 = 20.5.
+
+## Remaining steps
+
+1. Colour distributions per G bin from the 1 per cent subsample (`07_subsample.py`), to choose the colour splits.
+2. Catalogues and templates per G × colour bin.
+3. Release the new templates on Zenodo, as a new version of [doi:10.5281/zenodo.24600374](https://doi.org/10.5281/zenodo.24600374): a `Gaia_DR4` folder in `scripts/zenodo/make_package.py` that reads `templates/1024/STARS_*_NSIDE_1024.fits` and the footprint fraction and rewrites them with the header convention of the record, a row in the table of `scripts/zenodo/README.md`, a new package version, and the upload of the record.
