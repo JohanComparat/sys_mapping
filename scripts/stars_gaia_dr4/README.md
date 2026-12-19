@@ -18,7 +18,7 @@ A separate all-sky catalogue of the stars brighter than G = 16 gives their posit
 | `05_bin_catalogues.py` | matched files, G95 map | `catalogues/stars_G<lo>_<hi>.fits` |
 | `06_make_templates.py` | catalogues, LS randoms (4 files per region) | `templates/<nside>/STARS_<bin>_NSIDE_<nside>.fits` (density, deg⁻²), counts, footprint fraction; N_side 1024, \|b\| > 20°, LMC masked (10° radius), no other mask |
 | `07_subsample.py` | catalogues | `subsample/stars_sub_0.010.fits`: 1 per cent of the sources at \|b\| > 20°, all bins, with the column `GBIN` |
-| `08_bright_stars.py` | Gaia files | `bright/gaia_dr4_bright_G16.0.fits`: every Gaia source with G < 16, all sky, with `RA_<epoch>`, `DEC_<epoch>` and `POS_ERR_<epoch>` (2016.0 and 2025.0 by default) |
+| `08_bright_stars.py` | Gaia files | `bright/gaia_dr4_bright_G16.0.fits`: every Gaia source with G < 16, all sky, with `RA_<NAME>`, `DEC_<NAME>` and `POS_ERR_<NAME>` at the epoch of the star positions of each catalogue to cross-match: LS DR11 2016.0, Euclid DR1 2024.75, Rubin DP2 `Object` 2025.9, DP2 `IsolatedStarStellarMotions` 2024.9 |
 
 `common.py` holds the paths (environment variables `STARS_GAIA_DIR`, `STARS_LS_DIR`, `STARS_OUT_DIR`), the column lists and the magnitude bins (G < 10, 10–12, 12–13, 13–14, 14–15, 15–16, 16–18, 18–19, 19–20, 20–21.5) and the circles masked around the Magellanic Clouds.
 
@@ -36,6 +36,8 @@ The north (BASS/MzLS) photometry is used at Dec > 32.375° in the Galactic north
 The bright-star catalogue moves each Gaia position from J2017.5 to each epoch along its proper motion on the sphere; it agrees with `astropy` `apply_space_motion` to better than 0.1 µas when radial velocity and perspective acceleration are neglected.
 Its position error adds the J2017.5 error and the proper-motion error times the elapsed time, in quadrature.
 Sources without proper motion (two-parameter solutions, `HAS_PM` False) keep their J2017.5 position.
+In the DR11 sweeps, the stars linked to Gaia DR3 (`REF_CAT` G3) are placed at J2016.0: on the stars with proper motion above 40 mas yr⁻¹ in 81 matched sweeps, we find 2016.000 ± 0.001 in the south and in the north.
+Euclid MER and Rubin DP2 `Object` positions are at the observation time of each tile or coadd; the default epochs are the middle of the DR1 observations (2024-02-14 to 2025-05-21) and of the DP2 main period (2025-10-25 to 2026-01-06), and `common.propagate_sphere` moves the stars to the exact epoch of a tile.
 Stars brighter than about G = 3 are missing from Gaia, and bright stars may be missing in the Galactic-plane files cut at 50 000 rows (`GAIA_CAPPED`).
 
 `IS_STAR` flags sources with parallax or proper motion above 3σ, or else a point-source morphology; the catalogues keep every source, so that other cuts can be made later.
