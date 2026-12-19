@@ -19,6 +19,7 @@ A separate all-sky catalogue of the stars brighter than G = 16 gives their posit
 | `06_make_templates.py` | catalogues, LS randoms (4 files per region) | `templates/<nside>/STARS_<bin>_NSIDE_<nside>.fits` (density, deg⁻²), counts, footprint fraction; N_side 1024, \|b\| > 20°, LMC masked (10° radius), no other mask |
 | `07_subsample.py` | catalogues | `subsample/stars_sub_0.010.fits`: 1 per cent of the sources at \|b\| > 20°, all bins, with the column `GBIN` |
 | `08_bright_stars.py` | Gaia files | `bright/gaia_dr4_bright_G16.0.fits`: every Gaia source with G < 16, all sky, with `RA_<NAME>`, `DEC_<NAME>` and `POS_ERR_<NAME>` at the epoch of the star positions of each catalogue to cross-match: LS DR11 2016.0, Euclid DR1 2024.75, Rubin DP2 `Object` 2025.9, DP2 `IsolatedStarStellarMotions` 2024.9 |
+| `09_removal_catalogue.py` | Gaia files | `removal/G21.5_B20/gaia_dr4_nside008_<pix>.fits`: every Gaia source with G < 21.5 at \|b\| > 20°, one file per HEALPix N_side 8 pixel (NESTED, 53.7 deg²), positions at the same epochs as step 08, `STAR_SECURE`, and `index.fits` |
 
 `common.py` holds the paths (environment variables `STARS_GAIA_DIR`, `STARS_LS_DIR`, `STARS_OUT_DIR`), the column lists and the magnitude bins (G < 10, 10–12, 12–13, 13–14, 14–15, 15–16, 16–18, 18–19, 19–20, 20–21.5) and the circles masked around the Magellanic Clouds.
 
@@ -40,6 +41,11 @@ In the DR11 sweeps, the stars linked to Gaia DR3 (`REF_CAT` G3) are placed at J2
 Euclid MER and Rubin DP2 `Object` positions are at the observation time of each tile or coadd; the default epochs are the middle of the DR1 observations (2024-02-14 to 2025-05-21) and of the DP2 main period (2025-10-25 to 2026-01-06), and `common.propagate_sphere` moves the stars to the exact epoch of a tile.
 Stars brighter than about G = 3 are missing from Gaia, and bright stars may be missing in the Galactic-plane files cut at 50 000 rows (`GAIA_CAPPED`).
 
+The removal catalogue serves to remove stars from object catalogues by cross-match, with no completeness cut.
+Gaia also holds compact galaxies and quasars, mostly at G > 18; `STAR_SECURE` (parallax or proper motion above 5σ) selects the sources that move, which galaxies and quasars do not.
+A match near the border of a file pixel also needs the neighbouring files (`hp.get_all_neighbours(8, pix, nest=True)`).
+On the stars linked to Gaia DR3 in the DR11 sweeps, the DR4 `source_id` equals the DR3 one for 97 per cent of the stars, at all magnitudes; the others need the archive table `gaiadr4.dr3_neighbourhood`.
+
 `IS_STAR` flags sources with parallax or proper motion above 3σ, or else a point-source morphology; the catalogues keep every source, so that other cuts can be made later.
 
 ## Running on a cluster
@@ -60,6 +66,7 @@ sbatch -t 12:00:00 -c 1 --mem 32G -J stars_bins  scripts/stars_gaia_dr4/job.sh 0
 sbatch -t 12:00:00 -c 1 --mem 32G -J stars_tmpl  scripts/stars_gaia_dr4/job.sh 06_make_templates.py
 sbatch -t 12:00:00 -c 1 --mem 16G -J stars_sub   scripts/stars_gaia_dr4/job.sh 07_subsample.py
 sbatch -t 12:00:00 -c 1 --mem 48G -J stars_bright scripts/stars_gaia_dr4/job.sh 08_bright_stars.py
+sbatch -t 12:00:00 -c 1 --mem 8G  -J stars_removal scripts/stars_gaia_dr4/job.sh 09_removal_catalogue.py
 ```
 
 The matching needs 16 GB per task at high latitude, and up to 36 GB for the sweeps of the Large Magellanic Cloud (RA 75–80°, Dec < −65°); rerun failed sweeps with `--sweeps <names>` and `--mem 96G`.
