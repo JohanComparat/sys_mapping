@@ -16,6 +16,7 @@ The first pass splits in magnitude only; the colour splits will be chosen from t
 | `04_completeness.py` | matched files | `completeness/G95_NSIDE_0064.fits`, global curve, G − r fit |
 | `05_bin_catalogues.py` | matched files, G95 map | `catalogues/stars_G<lo>_<hi>.fits` |
 | `06_make_templates.py` | catalogues, LS randoms (4 files per region) | `templates/<nside>/STARS_<bin>_NSIDE_<nside>.fits` (density, deg⁻²), counts, footprint fraction; N_side 1024, \|b\| > 20°, no mask |
+| `07_subsample.py` | catalogues | `subsample/stars_sub_0.010.fits`: 1 per cent of the sources at \|b\| > 20°, all bins, with the column `GBIN` |
 
 `common.py` holds the paths (environment variables `STARS_GAIA_DIR`, `STARS_LS_DIR`, `STARS_OUT_DIR`), the column lists and the magnitude bins (G < 16, 16–18, 18–19, 19–20, 20–21.5).
 
@@ -46,16 +47,27 @@ bash scripts/stars_gaia_dr4/02_ls_north_download.sh
 sbatch -a 0-31 -t 12:00:00 --mem 16G -J stars_match scripts/stars_gaia_dr4/job.sh 03_match_sweeps.py --region south
 sbatch -a 0-15 -t 12:00:00 --mem 16G -J stars_match scripts/stars_gaia_dr4/job.sh 03_match_sweeps.py --region north
 sbatch -t 12:00:00 --mem 32G -J stars_compl scripts/stars_gaia_dr4/job.sh 04_completeness.py
-sbatch -t 12:00:00 --mem 16G -J stars_bins  scripts/stars_gaia_dr4/job.sh 05_bin_catalogues.py
+sbatch -t 12:00:00 --mem 32G -J stars_bins  scripts/stars_gaia_dr4/job.sh 05_bin_catalogues.py
+sbatch -t 12:00:00 --mem 32G -J stars_tmpl  scripts/stars_gaia_dr4/job.sh 06_make_templates.py
+sbatch -t 12:00:00 --mem 16G -J stars_sub   scripts/stars_gaia_dr4/job.sh 07_subsample.py
 ```
+
+The matching needs 16 GB per task at high latitude, and up to 36 GB for the sweeps of the Large Magellanic Cloud (RA 75–80°, Dec < −65°); rerun failed sweeps with `--sweeps <names>` and `--mem 96G`.
+Steps 04, 05 and 06 reach the memory they are given, 32 GB is enough.
 
 ## Disc space
 
-| Item | Estimate |
+We measured the sizes of the run at CC-IN2P3 (December 2026).
+
+| Item | Size |
 |---|---|
-| Gaia DR4, 26 columns, G < 21.5, all sky | 60–100 GB |
+| Gaia DR4, 26 columns, G < 21.5, all sky (4.8 × 10⁸ rows) | 60–100 GB |
 | DR11 north sweeps and photo-z files | 0.4–0.8 TB |
-| Matched files (`matched/`) | 30–60 GB |
-| Binned catalogues (`catalogues/`), about 430 bytes per source | 20–40 GB |
+| Matched files (`matched/`), 1 600 south and 526 north sweeps | 183 GB |
+| Binned catalogues (`catalogues/`), 2.25 × 10⁸ sources, 306 bytes per source | 69 GB |
+| Templates at N_side 1024 (`templates/1024/`), 11 maps | 0.5 GB |
+
+The global G95 is 20.40; per N_side 64 pixel, the median is 20.80 and the 5th percentile 18.10.
+At |b| > 20°, the footprint covers 26 306 deg² and holds 1.9 × 10⁸ sources below G95.
 
 On three south sweeps (75 deg² at b ≈ −60°), with the Gaia DR3 values of the sweeps standing in for DR4, we find 2 130 sources per deg² below G95 and G95 = 20.5.
