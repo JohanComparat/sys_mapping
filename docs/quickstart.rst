@@ -126,5 +126,9 @@ on the public template maps.
    * - :doc:`notebooks/07_using_star_masks`
      - From FITS files to a veto column and a HEALPix map of the unmasked fraction: a published
        relation, measured radii, saving and reading the mask, the area per magnitude, other sources
+   * - :doc:`notebooks/08_glass_pipeline`
+     - The pipeline end to end on a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps
+       from Zenodo: the fit of the combined model, the decontaminated map, and :math:`w(\theta)` clean,
+       contaminated and decontaminated
 
 ``docs/tools/run_notebooks.py`` executes them in place.

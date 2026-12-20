@@ -285,14 +285,15 @@ make -C docs strict       # docs/_build/html/index.html; every warning is an err
 make -C docs notebooks    # execute the tutorial notebooks in place
 ```
 
-Seven tutorial notebooks run the pipeline on synthetic mocks and on the public template maps:
+Eight tutorial notebooks run the pipeline on synthetic mocks and on the public template maps:
 [quickstart](docs/notebooks/01_quickstart.ipynb),
 [catalogues to weights](docs/notebooks/02_catalogues_to_weights.ipynb),
 [calibrated statistics](docs/notebooks/03_calibrated_statistics.ipynb),
 [non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb),
 [Zenodo templates](docs/notebooks/05_zenodo_templates.ipynb),
-[star masks](docs/notebooks/06_star_masks.ipynb) and
-[using star masks](docs/notebooks/07_using_star_masks.ipynb).
+[star masks](docs/notebooks/06_star_masks.ipynb),
+[using star masks](docs/notebooks/07_using_star_masks.ipynb) and
+[the pipeline on a GLASS mock](docs/notebooks/08_glass_pipeline.ipynb).
 Each runs in about a minute on a laptop CPU.
 Read the Docs renders their committed outputs; CI executes them on reduced grids.
 
