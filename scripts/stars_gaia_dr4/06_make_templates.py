@@ -78,11 +78,16 @@ def main():
     p.add_argument("--min-frac", type=float, default=0.0, help="UNSEEN below this footprint fraction")
     p.add_argument("--mask", nargs="*", default=["LMC"], choices=sorted(common.CLOUDS),
                    help="clouds to mask (pixel centre within the circle); none: --mask")
+    p.add_argument("--catalogues", default="catalogues",
+                   help="folder of $STARS_OUT_DIR with the catalogues; other than 'catalogues', the maps go to "
+                        "templates/<nside>/<folder>/ (catalogues_colour: G x BP-RP bins of 05b_colour_split.py)")
     p.add_argument("--all-sources", action="store_true", help="count every source, not only IS_STAR")
     a = p.parse_args()
 
     nside = a.nside
     outdir = common.OUT_DIR / "templates" / f"{nside:04d}"
+    if a.catalogues != "catalogues":
+        outdir = outdir / a.catalogues
     outdir.mkdir(parents=True, exist_ok=True)
     area = hp.nside2pixarea(nside, degrees=True)
     lat_ok = galactic_b_ok(nside)
@@ -100,7 +105,7 @@ def main():
           [("NRAND_F", nfiles, "random files per region")], a.mask)
     print(f"footprint: {seen.sum()} pixels, {(frac[seen]).sum() * area:.0f} deg2 at |b| > {B_MIN}", flush=True)
 
-    for cat in sorted((common.OUT_DIR / "catalogues").glob("stars_*.fits")):
+    for cat in sorted((common.OUT_DIR / a.catalogues).glob("stars_*.fits")):
         name = cat.stem.upper()
         count = np.zeros(hp.nside2npix(nside), np.int64)
         with fitsio.FITS(str(cat)) as f:

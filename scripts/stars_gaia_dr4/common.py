@@ -55,6 +55,16 @@ MATCH_RADIUS_ARCSEC = 1.0
 G_BINS = [(-np.inf, 10.0), (10.0, 12.0), (12.0, 13.0), (13.0, 14.0), (14.0, 15.0), (15.0, 16.0),
           (16.0, 18.0), (18.0, 19.0), (19.0, 20.0), (20.0, 21.5)]
 
+# Colour bins in Gaia BP - RP (chosen 2026-12-20 from the colour distributions of 07_subsample.py):
+# four bins (white dwarfs and horizontal branch / F-G turn-off / K / M dwarfs) at G >= G_COLOUR_SPLIT,
+# two below, where the bins hold too few stars. The faint blue bin keeps only the sources whose
+# parallax or proper motion is significant (quasars have neither).
+COLOUR = "bp_rp"
+G_COLOUR_SPLIT = 14.0
+COLOUR_EDGES_FAINT = [-np.inf, 0.7, 1.1, 1.8, np.inf]
+COLOUR_EDGES_BRIGHT = [-np.inf, 1.1, np.inf]
+FAINT_BLUE = {"g_min": 20.0, "colour_max": 0.7, "snr_min": 3.0}
+
 # Regions masked in the templates: name -> (RA, Dec, radius) [deg].
 CLOUDS = {"LMC": (80.894, -69.756, 10.0), "SMC": (13.187, -72.829, 5.0)}
 

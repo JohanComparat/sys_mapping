@@ -16,6 +16,7 @@ A separate all-sky catalogue of the stars brighter than G = 16 gives their posit
 | `03_match_sweeps.py` | Gaia files, sweeps of one region | `$STARS_OUT_DIR/matched/<region>/<sweep>_gaia.fits` and `_lspsf.fits` |
 | `04_completeness.py` | matched files | `completeness/G95_NSIDE_0064.fits`, global curve, G − r fit |
 | `05_bin_catalogues.py` | matched files, G95 map | `catalogues/stars_G<lo>_<hi>.fits` |
+| `05b_colour_split.py` | G catalogues | `catalogues_colour/stars_G<lo>_<hi>_BPRP<lo>_<hi>.fits`: each G bin split in Gaia BP − RP, edges 0.7, 1.1 and 1.8 at G ≥ 14 and 1.1 below; sources without BP − RP in `_BPRPnan` |
 | `06_make_templates.py` | catalogues, LS randoms (4 files per region) | `templates/<nside>/STARS_<bin>_NSIDE_<nside>.fits` (density, deg⁻²), counts, footprint fraction; N_side 1024, \|b\| > 20°, LMC masked (10° radius), no other mask |
 | `07_subsample.py` | catalogues | `subsample/stars_sub_0.010.fits`: 1 per cent of the sources at \|b\| > 20°, all bins, with the column `GBIN` |
 | `08_bright_stars.py` | Gaia files | `bright/gaia_dr4_bright_G16.0.fits`: every Gaia source with G < 16, all sky, with `RA_<NAME>`, `DEC_<NAME>` and `POS_ERR_<NAME>` at the epoch of the star positions of each catalogue to cross-match: LS DR11 2016.0, Euclid DR1 2024.75, Rubin DP2 `Object` 2025.9, DP2 `IsolatedStarStellarMotions` 2024.9 |
@@ -46,6 +47,12 @@ Gaia also holds compact galaxies and quasars, mostly at G > 18; `STAR_SECURE` (p
 A match near the border of a file pixel also needs the neighbouring files (`hp.get_all_neighbours(8, pix, nest=True)`).
 On the stars linked to Gaia DR3 in the DR11 sweeps, the DR4 `source_id` equals the DR3 one for 97 per cent of the stars, at all magnitudes; the others need the archive table `gaiadr4.dr3_neighbourhood`.
 
+We chose the colour bins from the distributions of the 1 per cent subsample at |b| > 20°.
+At every G, the stars form a blue peak at BP − RP ≈ 0.9 (F–G turn-off stars of the thick disc and halo) and a red tail of M dwarfs that grows with G and holds about half the stars at G > 19.
+The bins are BP − RP < 0.7 (white dwarfs, horizontal branch), 0.7–1.1 (turn-off), 1.1–1.8 (K dwarfs) and > 1.8 (M dwarfs); at G < 14 they hold too few stars, and we use two bins, below and above 1.1.
+We use BP − RP rather than the Legacy Surveys colours, since it exists for every star and the Legacy Surveys images saturate at G < 12.
+In the faint blue bin (G ≥ 20, BP − RP < 0.7), quasars pass `IS_STAR` on their morphology; the bin keeps only the sources with parallax or proper motion above 3σ.
+
 `IS_STAR` flags sources with parallax or proper motion above 3σ, or else a point-source morphology; the catalogues keep every source, so that other cuts can be made later.
 
 ## Running on a cluster
@@ -64,6 +71,8 @@ sbatch -a 0-15 -t 12:00:00 -c 1 --mem 16G -J stars_match scripts/stars_gaia_dr4/
 sbatch -t 12:00:00 -c 1 --mem 32G -J stars_compl scripts/stars_gaia_dr4/job.sh 04_completeness.py
 sbatch -t 12:00:00 -c 1 --mem 32G -J stars_bins  scripts/stars_gaia_dr4/job.sh 05_bin_catalogues.py
 sbatch -t 12:00:00 -c 1 --mem 32G -J stars_tmpl  scripts/stars_gaia_dr4/job.sh 06_make_templates.py
+sbatch -t 12:00:00 -c 1 --mem 16G -J stars_colour scripts/stars_gaia_dr4/job.sh 05b_colour_split.py
+sbatch -t 12:00:00 -c 1 --mem 32G -J stars_tmplc  scripts/stars_gaia_dr4/job.sh 06_make_templates.py --catalogues catalogues_colour
 sbatch -t 12:00:00 -c 1 --mem 16G -J stars_sub   scripts/stars_gaia_dr4/job.sh 07_subsample.py
 sbatch -t 12:00:00 -c 1 --mem 48G -J stars_bright scripts/stars_gaia_dr4/job.sh 08_bright_stars.py
 sbatch -t 12:00:00 -c 1 --mem 8G  -J stars_removal scripts/stars_gaia_dr4/job.sh 09_removal_catalogue.py
@@ -91,6 +100,4 @@ On three south sweeps (75 deg² at b ≈ −60°), with the Gaia DR3 values of t
 
 ## Remaining steps
 
-1. Colour distributions per G bin from the 1 per cent subsample (`07_subsample.py`), to choose the colour splits.
-2. Catalogues and templates per G × colour bin.
-3. Release the new templates on Zenodo, as a new version of [doi:10.5281/zenodo.24600374](https://doi.org/10.5281/zenodo.24600374): a `Gaia_DR4` folder in `scripts/zenodo/make_package.py` that reads `templates/1024/STARS_*_NSIDE_1024.fits` and the footprint fraction and rewrites them with the header convention of the record, a row in the table of `scripts/zenodo/README.md`, a new package version, and the upload of the record.
+1. Release the new templates on Zenodo, as a new version of [doi:10.5281/zenodo.24600374](https://doi.org/10.5281/zenodo.24600374): a `Gaia_DR4` folder in `scripts/zenodo/make_package.py` that reads `templates/1024/STARS_*_NSIDE_1024.fits` and the footprint fraction and rewrites them with the header convention of the record, a row in the table of `scripts/zenodo/README.md`, a new package version, and the upload of the record.
