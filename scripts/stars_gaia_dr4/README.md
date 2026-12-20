@@ -100,4 +100,4 @@ On three south sweeps (75 deg² at b ≈ −60°), with the Gaia DR3 values of t
 
 ## Remaining steps
 
-1. Release the new templates on Zenodo, as a new version of [doi:10.5281/zenodo.24600374](https://doi.org/10.5281/zenodo.24600374): a `Gaia_DR4` folder in `scripts/zenodo/make_package.py` that reads `templates/1024/STARS_*_NSIDE_1024.fits` and the footprint fraction and rewrites them with the header convention of the record, a row in the table of `scripts/zenodo/README.md`, a new package version, and the upload of the record.
+1. Release the new templates on Zenodo, as version 1.5.0 of [doi:10.5281/zenodo.24600374](https://doi.org/10.5281/zenodo.24600374): copy `templates/1024/` (density maps and footprint fraction, with `catalogues_colour/`) to `~/data/stars_gaia_dr4/templates/1024/`, run `python scripts/zenodo/make_package.py`, which writes the folder `Gaia_DR4/` in place of the Gaia DR2 star counts, and upload the package as a new version of the record.

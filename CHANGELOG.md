@@ -4,7 +4,12 @@
 
 ### Added
 
-- `scripts/zenodo/make_package.py`, the script that builds the template maps on Zenodo (doi:10.5281/zenodo.24600374) from the original files. It is the script distributed in the record, with an `--out` option for the output directory (default `~/data/zenodo/sys_mapping_templates_v1.4.6`).
+- `scripts/zenodo/make_package.py`, the script that builds the template maps on Zenodo (doi:10.5281/zenodo.24600374) from the original files. It is the script distributed in the record, with an `--out` option for the output directory (default `~/data/zenodo/sys_mapping_templates_v1.5.0`).
+- `scripts/stars_gaia_dr4/`, star catalogues from Gaia DR4 matched to the Legacy Surveys DR11 sweeps (south and north), below the 95 per cent completeness limit of Gaia, in bins of G and of G × BP − RP; star-density templates at N_side 1024 (|b| > 20°, LMC masked); an all-sky catalogue of the stars brighter than G = 16 and a catalogue of every Gaia source with G < 21.5 at |b| > 20°, both with the positions at the epochs of LS DR11, Euclid DR1 and Rubin DP2, to mask and remove stars.
+
+### Changed
+
+- Version 1.5.0 of the template maps (`make_package.py`) replaces the Gaia DR2 star counts at G < 17 (`GAIA_DR2_NSTAR_*`) with the Gaia DR4 star densities of `scripts/stars_gaia_dr4/` (folder `Gaia_DR4/`, `GAIA_DR4_STARS_*` and `GAIA_DR4_FOOTPRINT_FRAC`). The summed Gaia DR2 fluxes stay.
 - `scripts/zenodo/ls_dr11/`, the scripts, modules and configuration of ls11-rmagGAL (commit `749d9ed`) and make-sample-ls11 (commit `8132765`) that made the Legacy Surveys DR11 maps of that record. The folder runs on its own from the DR11 randoms, the Gaia star-count maps and the summary table of the objects. `scripts/zenodo/README.md` gives the origin of each folder of the record, the input data and the steps.
 
 ## [1.4.7] — 2026-11-27
