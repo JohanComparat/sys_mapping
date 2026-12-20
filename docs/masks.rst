@@ -11,7 +11,7 @@ The sources tested so far are Gaia stars.
 Galaxy clusters, large galaxies or X-ray sources enter the same way.
 
 The page describes the estimator, the choice of the radius, the fit in magnitude and the mask.
-It then gives the first application to the Legacy Surveys DR11, the comparison with mangle and the split of the stars in colour.
+It then gives the first application to the Legacy Surveys DR11, the comparison with mangle, the split of the stars in colour and the residuals left beyond the Legacy Surveys mask.
 :doc:`masks_usage` says how to run the drivers and apply the outputs, and :doc:`api/masks` holds the API.
 
 Stacked density profile
@@ -272,7 +272,53 @@ These samples are already masked with the Legacy Surveys MASKBITS BRIGHT, MEDIUM
 Their profiles therefore measure the contamination left beyond that mask.
 By default, each star takes the radius of its cell in G and colour under ``threshold_significant``, zero where the Legacy Surveys mask suffices.
 ``scripts/masks/compare_colour_masks.py`` sets the cells of the RED, BLUE and ALL samples side by side.
-The runs on the LS11 samples at :math:`M_* \ge 10^{10.8}\,M_\odot` and :math:`0.2 < z < 0.3` are under way at CC-IN2P3.
+
+Residuals beyond the Legacy Surveys mask
+----------------------------------------
+
+We measured the profiles around the Gaia DR4 stars with :math:`G < 16` in the LS11 RED, BLUE and ALL samples with :math:`M_* \ge 10^{10.8}\,M_\odot` and :math:`0.2 < z \le 0.3`.
+The samples hold 1.24, 0.89 and 2.13 million galaxies, with ``WEIGHT_SYS`` applied and ten randoms per galaxy.
+RED and BLUE are split in :math:`u - r` colour.
+The stars fall in 38 cells: bins of G from 4–8, 8–10 and one magnitude wide to 14, then half a magnitude wide to 16, times the colour classes above.
+Each profile has 25 annuli from 2 arcsec to 30 arcmin, with jackknife errors.
+Annuli with fewer than 30 randoms lie inside the Legacy Surveys mask and are left out.
+The measurement is ``scripts/20_star_mask_residuals.py`` of ls11-rmagGAL, which reads the outputs of ``fit_star_mask_by_colour.py``.
+
+Over all cells, the residual is consistent with zero.
+The :math:`\chi^2` is 569 for 639 annuli in RED, 491 for 633 in BLUE and 447 for 642 in ALL.
+In each sample, 1.7 annuli are expected beyond :math:`3\sigma`; we find 10, 3 and 8, respectively.
+From :math:`G = 10` to 16, the mean :math:`|\delta|` within 1 arcmin of the star is below 2% and within :math:`2\sigma` of zero in every colour class.
+Since :math:`\chi^2/{\rm dof} < 1`, the jackknife errors are conservative.
+
+.. figure:: _static/masks/ls11_v5_bright_star_residuals.png
+   :width: 100%
+
+   Galaxy density contrast :math:`\delta(r)` beyond the Legacy Surveys mask around Gaia DR4 stars, in the LS11 RED (orange circles), BLUE (blue squares) and ALL (grey triangles) samples, with jackknife :math:`1\sigma` errors.
+   Left: :math:`G < 8`, :math:`G_{\rm BP} - G_{\rm RP} > 1.1`.
+   Centre: :math:`8 \le G < 10`, :math:`G_{\rm BP} - G_{\rm RP} > 1.1`.
+   Right: :math:`G < 8`, :math:`G_{\rm BP} - G_{\rm RP} < 1.1`.
+
+The exception is the brightest red stars, see Fig. 5.
+They are the 13 300 stars with :math:`G < 8` and :math:`G_{\rm BP} - G_{\rm RP} > 1.1`, mostly K and M giants.
+Around them, RED galaxies are missing out to 9 arcmin.
+The contrast is :math:`-0.13` at 2.3 arcmin (:math:`3.1\sigma`), :math:`-0.08` at 3.9 arcmin (:math:`4.7\sigma`), :math:`-0.05` at 5.1 arcmin and :math:`-0.02` at 8.8 arcmin.
+BLUE galaxies are in excess, :math:`+0.11` at 3.0 arcmin (:math:`4.0\sigma`).
+Within 13 arcmin of these stars, which covers 8.8% of the area with overlaps counted twice, the net loss is :math:`0.23 \pm 0.05\%` of the RED sample.
+It is :math:`0.14 \pm 0.05\%` of ALL and :math:`0.00 \pm 0.05\%` of BLUE.
+Stars of the same G bluer than :math:`G_{\rm BP} - G_{\rm RP} = 1.1` show no signal (:math:`\chi^2/{\rm dof}` of 0.7–0.9).
+Red stars with :math:`8 \le G < 10` give the same sign in RED, :math:`\delta \approx -0.04` at 1.3–3 arcmin (up to :math:`3.6\sigma`).
+Integrated, their deficit is :math:`-0.28 \pm 0.19\%`, not significant.
+
+The signs are opposite in RED and BLUE, and the deficit in ALL is smaller.
+This points to galaxies moved from the red to the blue class near these stars, rather than lost from the catalogue.
+Scattered light or sky subtraction in the red bands are possible causes, not yet checked.
+
+The ``threshold_significant`` radii of the cells mask 0.11% of the randoms in RED, 0.17% in BLUE and 0.03% in ALL.
+At :math:`G > 13`, their radii of 5–15 arcsec come from single noisy annuli.
+The deficit at 2–9 arcmin stays below the floor of 0.10.
+So we do not apply these masks.
+A mask of about 10 arcmin around the stars with :math:`G < 8` and :math:`G_{\rm BP} - G_{\rm RP} > 1.1`, common to RED and BLUE, would remove the signal.
+Without it, the signal is a systematic of the red and blue split at small scales (:math:`\ell \gtrsim 1000`).
 
 Limitations and outlook
 -----------------------

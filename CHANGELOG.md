@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Documentation
+
+- The page "Masks around foreground sources" gives the residuals left beyond the Legacy Surveys mask around Gaia DR4 stars in the LS11 RED, BLUE and ALL samples: consistent with zero, except a deficit of red galaxies and an excess of blue ones out to 9 arcmin around the stars with G < 8 and BP − RP > 1.1.
+
 ## [1.5.0] — 2026-12-20
 
 This release adds circular masks around foreground sources, with radii measured from the galaxies, and the Gaia DR4 star catalogues and templates.
