@@ -4,11 +4,11 @@ sys_mapping
 ``sys_mapping`` takes a galaxy overdensity map and HEALPix maps of the observing conditions (templates), fits the multiplicative and additive contamination the templates imprint, and returns per-galaxy weights and the corrected angular correlation function.
 The pages below give the method and its references, the survey-design forecasts, the validation on mocks, the application to Legacy Survey DR10, and the API.
 
-.. image:: https://img.shields.io/badge/templates-10.5281%2Fzenodo.24600374-blue
-   :target: https://doi.org/10.5281/zenodo.24600374
+.. image:: https://img.shields.io/badge/templates-10.5281%2Fzenodo.24600373-blue
+   :target: https://doi.org/10.5281/zenodo.24600373
    :alt: Templates DOI
 
-The templates are available on Zenodo, `doi:10.5281/zenodo.24600374 <https://doi.org/10.5281/zenodo.24600374>`_: Galactic dust (SFD, Planck), the cosmic infrared background (Planck GNILC, DIRBE), neutral hydrogen (HI4PI, LAB), Gaia DR2 star counts, and the observing conditions of the Legacy Surveys DR10 and DR11 south, as HEALPix maps in equatorial coordinates.
+The templates are available on Zenodo, `doi:10.5281/zenodo.24600373 <https://doi.org/10.5281/zenodo.24600373>`_: Galactic dust (SFD, Planck), the cosmic infrared background (Planck GNILC, DIRBE), neutral hydrogen (HI4PI, LAB), Gaia DR4 star densities in bins of G and BP − RP (Gaia DR2 star counts up to version 1.4.6), and the observing conditions of the Legacy Surveys DR10 and DR11 south, as HEALPix maps in equatorial coordinates.
 `scripts/zenodo/ <https://github.com/JohanComparat/sys_mapping/tree/main/scripts/zenodo>`_ holds the code that built that record.
 
 .. toctree::

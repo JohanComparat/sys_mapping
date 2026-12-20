@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Build the sys_mapping template-map package (doi:10.5281/zenodo.24600374) from the source maps.
+"""Build the sys_mapping template-map package (doi:10.5281/zenodo.24600373) from the source maps.
 
 Every output is one HEALPix map, RING ordering, equatorial coordinates (ICRS), float32, with
 hp.UNSEEN outside the coverage. Third-party maps are resampled from their native grid; the maps made

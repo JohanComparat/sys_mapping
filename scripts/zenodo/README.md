@@ -1,6 +1,6 @@
 # Code of the template maps on Zenodo
 
-This folder holds the code that made the template maps of [doi:10.5281/zenodo.24600374](https://doi.org/10.5281/zenodo.24600374) (`sys_mapping_templates_v1.5.0`; version 1.4.6 had Gaia DR2 star counts in place of the Gaia DR4 densities).
+This folder holds the code that made the template maps of [doi:10.5281/zenodo.24600373](https://doi.org/10.5281/zenodo.24600373) (`sys_mapping_templates_v1.5.0`; version 1.4.6 had Gaia DR2 star counts in place of the Gaia DR4 densities).
 `make_package.py` takes the original maps under `~/data` and writes the record: one HEALPix map per file (RING, equatorial, float32), one figure per map and `MANIFEST.csv`.
 
 ```bash
