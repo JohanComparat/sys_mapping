@@ -53,7 +53,43 @@ The bins are BP − RP < 0.7 (white dwarfs, horizontal branch), 0.7–1.1 (turn-
 We use BP − RP rather than the Legacy Surveys colours, since it exists for every star and the Legacy Surveys images saturate at G < 12.
 In the faint blue bin (G ≥ 20, BP − RP < 0.7), quasars pass `IS_STAR` on their morphology; the bin keeps only the sources with parallax or proper motion above 3σ.
 
-`IS_STAR` flags sources with parallax or proper motion above 3σ, or else a point-source morphology; the catalogues keep every source, so that other cuts can be made later.
+## Star selection and extragalactic contamination
+
+The templates count the sources flagged `IS_STAR` (`05_bin_catalogues.py`), and the catalogues keep every source, so that other cuts can be made later.
+A source is flagged `IS_STAR` if its parallax or its total proper motion is above 3σ (`PLX_SNR > 3` or `PM_SNR > 3`), or else if its Legacy Surveys DR11 counterpart has `TYPE` = PSF.
+The first test is the clean one, since galaxies and quasars do not move; about 1 per cent of non-moving sources pass it by chance at 3σ.
+The second test also admits quasars and compact galaxies, which are point sources in the Legacy Surveys images.
+The colour maps add one cut: in the faint blue bin (G ≥ 20, BP − RP < 0.7), they keep only the sources that move (`common.FAINT_BLUE`, `05b_colour_split.py`); the G maps keep them.
+Gaia's own classification, `classprob_dsc_combmod_star`, is kept in the catalogues and not used in the selection.
+
+We measured the outcome of the selection per G bin on the 1 per cent subsample at |b| > 20° (`07_subsample.py`, 1.96 million sources), see the table below.
+
+| G bin | `IS_STAR` | moving | point source only | point source only, BP − RP < 0.7 | `classprob_dsc_combmod_star` < 0.5 among `IS_STAR` | `classprob_dsc_combmod_star` < 0.5 among point source only |
+|---|---|---|---|---|---|---|
+| < 10 | 0.997 | 0.918 | 0.079 | 0.019 | 0.001 | 0.000 |
+| 10–12 | 0.998 | 0.933 | 0.065 | 0.012 | 0.001 | 0.000 |
+| 12–13 | 0.998 | 0.933 | 0.066 | 0.007 | 0.000 | 0.000 |
+| 13–14 | 0.997 | 0.932 | 0.065 | 0.004 | 0.000 | 0.000 |
+| 14–15 | 0.998 | 0.942 | 0.056 | 0.001 | 0.000 | 0.000 |
+| 15–16 | 0.999 | 0.962 | 0.037 | 0.000 | 0.000 | 0.001 |
+| 16–18 | 0.999 | 0.990 | 0.009 | 0.000 | 0.001 | 0.070 |
+| 18–19 | 0.998 | 0.994 | 0.004 | 0.002 | 0.004 | 0.805 |
+| 19–20 | 0.993 | 0.982 | 0.011 | 0.005 | 0.010 | 0.771 |
+| 20–21.5 | 0.939 | 0.868 | 0.071 | 0.031 | 0.017 | 0.197 |
+
+The first five columns after the G bin are fractions of all the sources of the bin; the last two are fractions of the `IS_STAR` and of the point-source-only sources.
+"Moving" is `PLX_SNR > 3` or `PM_SNR > 3`; "point source only" is `IS_STAR` without moving.
+`classprob_dsc_combmod_star` is defined for 94.9 per cent of the sources.
+
+At G < 16, the point-source-only sources, 4 to 8 per cent of a bin, are stars: Gaia classifies none of them otherwise.
+At G = 16–20, the sources that move make up 98 to 99 per cent of a bin; among the point-source-only sources, Gaia classifies 77 to 81 per cent as non-stars at G = 18–20, but these hold only 0.4 to 1.1 per cent of a bin.
+At G = 20–21.5, 7.1 per cent of the sources pass on morphology alone, and 3.1 per cent are blue and do not move, which is the locus of quasars; the colour maps drop the latter, and their sum is 98.3 per cent of the G map.
+The extragalactic contamination is thus below 1 per cent in the G maps brighter than G = 20 and of a few per cent in the G = 20–21.5 map.
+
+Three cuts would remove more of it, at the cost of rerunning steps 05, 05b and 06.
+Counting only the sources that move at G > 18 is the cleanest, and loses the distant halo stars whose motion is below 3σ.
+Requiring `classprob_dsc_combmod_star` ≥ 0.5 needs a rule for the 5.1 per cent of sources without it.
+Removing the sources listed in the Gaia DR4 quasar and galaxy candidate tables needs one more download from the archive.
 
 ## Running on a cluster
 
