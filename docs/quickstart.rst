@@ -120,5 +120,11 @@ on the public template maps.
    * - :doc:`notebooks/05_zenodo_templates`
      - The Legacy Surveys DR10 and Gaia maps from Zenodo, their correlations, and what the
        cross-template terms add to the correction
+   * - :doc:`notebooks/06_star_masks`
+     - Masking radii around stars measured from a synthetic catalogue whose answer is known,
+       the three criteria, the fit of the radius against magnitude, and the profiles after masking
+   * - :doc:`notebooks/07_using_star_masks`
+     - From FITS files to a veto column and a HEALPix map of the unmasked fraction: a published
+       relation, measured radii, saving and reading the mask, the area per magnitude, other sources
 
 ``docs/tools/run_notebooks.py`` executes them in place.

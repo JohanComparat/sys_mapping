@@ -18,6 +18,7 @@ The templates are available on Zenodo, `doi:10.5281/zenodo.24600374 <https://doi
    overview
    installation
    quickstart
+   masks_usage
 
 .. toctree::
    :maxdepth: 1
@@ -28,6 +29,8 @@ The templates are available on Zenodo, `doi:10.5281/zenodo.24600374 <https://doi
    notebooks/03_calibrated_statistics
    notebooks/04_nonlinear_responses_isd
    notebooks/05_zenodo_templates
+   notebooks/06_star_masks
+   notebooks/07_using_star_masks
 
 .. toctree::
    :maxdepth: 2
@@ -35,6 +38,7 @@ The templates are available on Zenodo, `doi:10.5281/zenodo.24600374 <https://doi
 
    methods
    pedagogy_decontamination
+   masks
    bibliography
 
 .. toctree::
@@ -97,6 +101,7 @@ The templates are available on Zenodo, `doi:10.5281/zenodo.24600374 <https://doi
    api/mocks
    api/glass_mocks
    api/simulation
+   api/masks
    api/plotting
 
 .. toctree::

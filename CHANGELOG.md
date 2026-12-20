@@ -4,6 +4,11 @@
 
 ### Added
 
+- `sys_mapping.masks`: circular masks around foreground sources, with radii measured from the galaxy catalogue.
+  `radial_profiles_by_magnitude` stacks the density contrast of galaxies around the sources in bins of magnitude, with jackknife errors, from bright to faint so that the halo of a bright star does not enter the profile of a fainter one.
+  `radius_threshold`, `radius_asymmetric` and `radius_significance` choose a radius per bin; `fit_radius_magnitude` fits it as a function of magnitude; `REFERENCE_RELATIONS` holds the Legacy Surveys, HSC, eBOSS and DESI LRG relations.
+  `CircularMask` vetoes positions and gives the unmasked fraction of HEALPix pixels and the masked area.
+- `scripts/masks/fit_star_mask_radii.py`, which runs the chain on a star catalogue, galaxies and randoms, and writes the radii, the relation, the mask, the veto columns, a HEALPix map of the unmasked fraction and the figures.
 - `scripts/zenodo/make_package.py`, the script that builds the template maps on Zenodo (doi:10.5281/zenodo.24600374) from the original files. It is the script distributed in the record, with an `--out` option for the output directory (default `~/data/zenodo/sys_mapping_templates_v1.4.6`).
 - `scripts/zenodo/ls_dr11/`, the scripts, modules and configuration of ls11-rmagGAL (commit `749d9ed`) and make-sample-ls11 (commit `8132765`) that made the Legacy Surveys DR11 maps of that record. The folder runs on its own from the DR11 randoms, the Gaia star-count maps and the summary table of the objects. `scripts/zenodo/README.md` gives the origin of each folder of the record, the input data and the steps.
 - `LikelihoodRatioResult`, `MockCatalogDict` and `make_response_grid` import from `sys_mapping` directly.
@@ -14,6 +19,8 @@
 
 ### Documentation
 
+- The page "Masks around foreground sources" and the notebook `06_star_masks`.
+- The page "Star masks in practice" (inputs, driver options, outputs, how to apply and check a mask) and the notebook `07_using_star_masks`, which goes from FITS files to a veto column and a HEALPix map.
 - Five tutorial notebooks under `docs/notebooks/`: the quickstart on one mock, from catalogues to per-galaxy weights, calibrated statistics, non-linear responses and ISD, and the survey templates from Zenodo.
   Their outputs are committed and Read the Docs renders them without executing them; `docs/tools/run_notebooks.py` executes them in place, and a CI job executes them on reduced grids (`SYS_MAPPING_FAST=1`).
 - The quickstart page gives the methods, the smallest call and the list of tutorials; its worked example moved to the first notebook.

@@ -15,8 +15,8 @@ mathematical formulation, pros/cons, and implementation status in
 Ross et al. 2011
 ----------------
 
-| **Ross, N. P., et al.** (2011). *Ameliorating Systematic Uncertainties in the Angular Clustering of Galaxies: A Study using the SDSS-III BOSS.*
-| MNRAS 424(1): 564–586.
+| **Ross, A. J., et al.** (2011). *Ameliorating systematic uncertainties in the angular clustering of galaxies: a study using the SDSS-III.*
+| MNRAS 417: 1350.
 | `ADS <https://ui.adsabs.harvard.edu/abs/2011MNRAS.417.1350R/abstract>`__ · `arXiv:1105.2320 <https://arxiv.org/abs/1105.2320>`__
 
 **Methods:**
@@ -877,3 +877,99 @@ into it.
   item.
 - Weak-lensing source selection, intrinsic alignments, baryons: **out of scope** ---
   this package models galaxy density, not shear.
+
+----
+
+Masks around foreground sources
+-------------------------------
+
+The references of :doc:`masks`, checked against NASA ADS.
+
+.. rubric:: Masks: radius against magnitude
+
+| **Kitanidis, E., et al.** (2020). *Imaging systematics and clustering of DESI main targets.*
+| MNRAS 496: 2262. `ADS <https://ui.adsabs.harvard.edu/abs/2020MNRAS.496.2262K/abstract>`__ · `arXiv:1911.05714 <https://arxiv.org/abs/1911.05714>`__
+| Stacked target density around Tycho and Gaia stars in magnitude bins; radius cubic in Tycho V_T.
+
+| **Zhou, R., et al.** (2023). *Target Selection and Validation of DESI Luminous Red Galaxies.*
+| AJ 165: 58. `ADS <https://ui.adsabs.harvard.edu/abs/2023AJ....165...58Z/abstract>`__ · `arXiv:2208.08515 <https://arxiv.org/abs/2208.08515>`__
+| App. D: Gaia and WISE masks, radius where the LRG density excess or deficit falls below 10%, separate relations for North and South (Fig. 20).
+
+| **Coupon, J., et al.** (2018). *The bright-star masks for the HSC-SSP survey.*
+| PASJ 70: S7. `ADS <https://ui.adsabs.harvard.edu/abs/2018PASJ...70S...7C/abstract>`__ · `arXiv:1705.00622 <https://arxiv.org/abs/1705.00622>`__
+| Radius from the galaxy density around stars, broken at G = 9; rectangles along the diffraction spikes.
+
+| **Lopez, C., et al.** (2026). *Skykatana: A scalable framework to construct sky masks for the Vera Rubin Observatory and large astronomical surveys.*
+| A&C 55: 101083. `ADS <https://ui.adsabs.harvard.edu/abs/2026A%26C....5501083L/abstract>`__ · `arXiv:2512.14848 <https://arxiv.org/abs/2512.14848>`__
+| HEALPix masks for Rubin; asymmetric thresholds on the excess and the deficit.
+
+| **Dey, A., et al.** (2019). *Overview of the DESI Legacy Imaging Surveys.*
+| AJ 157: 168. `ADS <https://ui.adsabs.harvard.edu/abs/2019AJ....157..168D/abstract>`__ · `arXiv:1804.08657 <https://arxiv.org/abs/1804.08657>`__
+| MASKBITS of the Legacy Surveys; legacypipe sets the MEDIUM radius to 1630 arcsec × 1.396^(−m) and the BRIGHT radius to half of it.
+
+| **Raichoor, A., et al.** (2021). *The completed SDSS-IV extended Baryon Oscillation Spectroscopic Survey: large-scale structure catalogues and measurement of the isotropic BAO between redshift 0.6 and 1.1 for the Emission Line Galaxy Sample.*
+| MNRAS 500: 3254. `ADS <https://ui.adsabs.harvard.edu/abs/2021MNRAS.500.3254R/abstract>`__ · `arXiv:2007.09007 <https://arxiv.org/abs/2007.09007>`__
+| eBOSS ELG Gaia mask, R = 10^(2.32 − 0.07 G) arcsec.
+
+| **Reid, B., et al.** (2016). *SDSS-III Baryon Oscillation Spectroscopic Survey Data Release 12: galaxy target selection and large-scale structure catalogues.*
+| MNRAS 455: 1553. `ADS <https://ui.adsabs.harvard.edu/abs/2016MNRAS.455.1553R/abstract>`__ · `arXiv:1509.06529 <https://arxiv.org/abs/1509.06529>`__
+| BOSS bright-star mask, radius quadratic in Tycho B_T.
+
+| **Drlica-Wagner, A., et al.** (2018). *Dark Energy Survey Year 1 Results: The Photometric Data Set for Cosmology.*
+| ApJS 235: 33. `ADS <https://ui.adsabs.harvard.edu/abs/2018ApJS..235...33D/abstract>`__ · `arXiv:1708.01531 <https://arxiv.org/abs/1708.01531>`__
+| DES Y1 foreground masks, radius linear in magnitude for 2MASS and Yale stars.
+
+| **Sevilla-Noarbe, I., et al.** (2021). *Dark Energy Survey Year 3 Results: Photometric Data Set for Cosmology.*
+| ApJS 254: 24. `ADS <https://ui.adsabs.harvard.edu/abs/2021ApJS..254...24S/abstract>`__ · `arXiv:2011.03407 <https://arxiv.org/abs/2011.03407>`__
+| DES Y3 Gold foreground masks and footprint maps.
+
+| **Bechtol, K., et al.** (2026). *Dark Energy Survey Year 6 Results: Photometric Dataset for Cosmology.*
+| ApJS 282: 62. `ADS <https://ui.adsabs.harvard.edu/abs/2026ApJS..282...62B/abstract>`__ · `arXiv:2501.05739 <https://arxiv.org/abs/2501.05739>`__
+| DES Y6 Gold foreground masks and footprint maps.
+
+| **Ruiz-Macias, O., et al.** (2021). *Characterizing the target selection pipeline for the Dark Energy Spectroscopic Instrument Bright Galaxy Survey.*
+| MNRAS 502: 4328. `ADS <https://ui.adsabs.harvard.edu/abs/2021MNRAS.502.4328R/abstract>`__ · `arXiv:2007.14950 <https://arxiv.org/abs/2007.14950>`__
+| Geometrical masks against fragmented stars in the DESI BGS selection.
+
+
+.. rubric:: Masks: other artefacts and diagnostics
+
+| **Euclid Collaboration** (2026). *Euclid: VI. NISP-P optical ghosts.*
+| A&A 707: A226. `ADS <https://ui.adsabs.harvard.edu/abs/2026A%26A...707A.226E/abstract>`__ · `arXiv:2507.11072 <https://arxiv.org/abs/2507.11072>`__
+| Ghost masks offset from stars brighter than about 10 mag, radius 20–40 pixels with brightness and filter.
+
+| **Euclid Collaboration** (2026). *Euclid. A two-point correlation approach to diagnosing star-related systematics in the Euclid spectroscopic survey.*
+| arXiv:2609.05155. `ADS <https://ui.adsabs.harvard.edu/abs/2026arXiv260905155E/abstract>`__ · `arXiv:2609.05155 <https://arxiv.org/abs/2609.05155>`__
+| Star–galaxy cross-correlation as a test of persistence and of mask mismatch between data and randoms.
+
+| **Euclid Collaboration** (2026). *Euclid Data Release 1 (DR1) Euclid photometric masks.*
+| arXiv:2611.16602. `ADS <https://ui.adsabs.harvard.edu/abs/2026arXiv261116602E/abstract>`__ · `arXiv:2611.16602 <https://arxiv.org/abs/2611.16602>`__
+| Effective coverage mask as HEALPix maps at N_side 16384.
+
+| **Eskandarlou, S., et al.** (2026). *J-PLUS: Turning off the bright stars.*
+| A&A 705: A67. `ADS <https://ui.adsabs.harvard.edu/abs/2026A%26A...705A..67E/abstract>`__ · `arXiv:2510.12940 <https://arxiv.org/abs/2510.12940>`__
+| Extended PSF models to subtract bright stars instead of masking them.
+
+| **Tanoglidis, D., et al.** (2022). *DeepGhostBusters: Using Mask R-CNN to detect and mask ghosting and scattered-light artifacts from optical survey images.*
+| A&C 39: 100580. `ADS <https://ui.adsabs.harvard.edu/abs/2022A%26C....3900580T/abstract>`__ · `arXiv:2109.08246 <https://arxiv.org/abs/2109.08246>`__
+| Ghosts and scattered light detected on DES images.
+
+| **Moustakas, J., et al.** (2023). *Siena Galaxy Atlas 2020.*
+| ApJS 269: 3. `ADS <https://ui.adsabs.harvard.edu/abs/2023ApJS..269....3M/abstract>`__ · `arXiv:2307.04888 <https://arxiv.org/abs/2307.04888>`__
+| Large galaxies masked as ellipses (MASKBITS GALAXY) in the Legacy Surveys.
+
+
+.. rubric:: Masks: software
+
+| **Hamilton, A. J. S., & Tegmark, M.** (2004). *A scheme to deal accurately and efficiently with complex angular masks in galaxy surveys.*
+| MNRAS 349: 115. `ADS <https://ui.adsabs.harvard.edu/abs/2004MNRAS.349..115H/abstract>`__ · `arXiv:astro-ph/0306324 <https://arxiv.org/abs/astro-ph/0306324>`__
+| mangle: masks as unions of spherical polygons bounded by caps.
+
+| **Swanson, M. E. C., et al.** (2008). *Methods for rapidly processing angular masks of next-generation galaxy surveys.*
+| MNRAS 387: 1391. `ADS <https://ui.adsabs.harvard.edu/abs/2008MNRAS.387.1391S/abstract>`__ · `arXiv:0711.4352 <https://arxiv.org/abs/0711.4352>`__
+| mangle 2: pixelisation of the polygons for speed.
+
+| **Rykoff, E., & Sanchez, J.** (2026). *HealSparse: Sparse representation of HEALPix maps in Python.*
+| ascl:2608.006. `ADS <https://ui.adsabs.harvard.edu/abs/2026ascl.soft08006R/abstract>`__
+| Sparse HEALPix maps and bit masks, with circles and polygons realised on them; used by DES and Rubin.
+

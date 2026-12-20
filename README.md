@@ -152,6 +152,20 @@ python scripts/compute_sys_weights.py --catalog-dir /path/to/BGS_VLIM_Mstar --ns
 python scripts/compute_sys_weights.py --sample LS10_VLIM_ANY_10.5_Mstar_12.0_0.05_z_0.26_N_3263228
 ```
 
+### `scripts/masks/fit_star_mask_radii.py`
+
+Masking radii around stars from the galaxies themselves: stacked density profiles in bins of Gaia G, three radius criteria, a fit of R(G), and the circular mask applied to galaxies and randoms.
+The default star catalogue is the Gaia DR4 G < 16 catalogue of `scripts/stars_gaia_dr4`, with positions at the epoch given by `--epoch` (default `LSDR11`).
+
+```bash
+python scripts/masks/fit_star_mask_radii.py \
+    --galaxies '~/data/legacysurvey/dr11/south/sweep/11.0/sweep-*.fits' \
+    --randoms ~/data/legacysurvey/dr11/south/randoms/randoms-south-1-0.fits \
+    --out-dir ~/data/sys_mapping_masks/ls_dr11_south_test
+```
+
+The method is on the [masks page](https://sys-mapping.readthedocs.io/en/latest/masks.html), and how to run the driver and apply its outputs on [Star masks in practice](https://sys-mapping.readthedocs.io/en/latest/masks_usage.html).
+
 ### Validation and characterisation scripts
 
 | Script | Purpose |
@@ -269,12 +283,14 @@ make -C docs strict       # docs/_build/html/index.html; every warning is an err
 make -C docs notebooks    # execute the tutorial notebooks in place
 ```
 
-Five tutorial notebooks run the pipeline on synthetic mocks and on the public template maps:
+Seven tutorial notebooks run the pipeline on synthetic mocks and on the public template maps:
 [quickstart](docs/notebooks/01_quickstart.ipynb),
 [catalogues to weights](docs/notebooks/02_catalogues_to_weights.ipynb),
 [calibrated statistics](docs/notebooks/03_calibrated_statistics.ipynb),
-[non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb) and
-[Zenodo templates](docs/notebooks/05_zenodo_templates.ipynb).
+[non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb),
+[Zenodo templates](docs/notebooks/05_zenodo_templates.ipynb),
+[star masks](docs/notebooks/06_star_masks.ipynb) and
+[using star masks](docs/notebooks/07_using_star_masks.ipynb).
 Each runs in about a minute on a laptop CPU.
 Read the Docs renders their committed outputs; CI executes them on reduced grids.
 
@@ -302,6 +318,7 @@ The documentation covers the method, the API, validation on mocks, the detectabi
 | `simulation` | `ContaminationConfig`, `LEVELS`, `make_contamination_grid`, `load_uchuu_mock`, `load_systematic_maps`, `apply_footprint_mask`, `inject_systematics`, `run_wtheta_recovery`, `make_response_grid`, `DEFAULT_MAP_NAMES`, `DEFAULT_METHODS`, `save_simulation_catalog`, `load_simulation_catalog` |
 | `power_spectrum` | `measure_pseudo_cl`, `subtract_template_cl`, `harmonic_bias`, `mode_projection_bias` |
 | `utils` | `template_correlation_matrix`, `measure_two_point_function`, `measure_two_point_function_corrfunc`, `measure_cross_two_point_function`, `measure_kk_correlation_treecorr`, `measure_kk_correlation_corrfunc`, `measure_kk_covariance_treecorr`, `compute_covariance_matrix`, `compute_amplitude_bias` |
+| `masks` | `stacked_radial_profile`, `radial_profiles_by_magnitude`, `RadialProfile`, `radius_threshold`, `radius_asymmetric`, `radius_significance`, `RADIUS_METHODS`, `choose_radii`, `fit_radius_magnitude`, `RadiusRelation`, `REFERENCE_RELATIONS`, `CircularMask`, `radec_to_xyz`, `arcsec_to_chord`, `angular_separation` |
 | `plotting` | `METHOD_COLORS`, `METHOD_LINESTYLES`, `METHOD_MARKERS`, `METHOD_LABELS`, `METHOD_ORDER` |
 
 The symbols above import from `sys_mapping` directly.

@@ -180,6 +180,32 @@ No test asserts that every module reachable from ``sys_mapping.__all__`` has a p
 
 ----
 
+Masks
+-----
+
+:mod:`sys_mapping.masks` builds circular masks around Gaia stars, with radii measured from the galaxy density profile (:doc:`masks`).
+It was run on 74 deg² of the Legacy Surveys DR11 south only.
+
+Other source catalogues
+~~~~~~~~~~~~~~~~~~~~~~~
+
+The same profile measures radii around galaxy clusters (in units of :math:`R_{500}` or :math:`R_\lambda`), large galaxies (in units of :math:`D_{26}`), globular clusters and X-ray point sources.
+Stars fainter than G = 16 need the Gaia DR4 removal catalogue of ``scripts/stars_gaia_dr4`` (G < 21.5), which is at CC-IN2P3 only.
+
+A dependence on more than magnitude
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The radius may depend on colour (red stars are brighter in :math:`z`; legacypipe masks them by their predicted :math:`z + 1`), on the camera (DESI North and South differ), and on the depth.
+The work is a fit of the radius on these variables, with the bins of the profile split accordingly.
+
+Non-circular shapes
+~~~~~~~~~~~~~~~~~~~
+
+Diffraction spikes and bleed trails extend beyond the circle that clears the halo; HSC and Euclid mask them with rectangles of :math:`1.5R \times 0.15R` (Coupon et al. 2018).
+Ghosts sit at an offset from the star set by the optics.
+
+----
+
 Capabilities from the literature
 --------------------------------
 

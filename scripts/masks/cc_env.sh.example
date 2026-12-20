@@ -1,0 +1,8 @@
+# Site environment of scripts/masks at CC-IN2P3: copy to cc_env.sh (git-ignored) and set the paths.
+# The python environment needs numpy, scipy, healpy, astropy, fitsio and matplotlib (jax is optional).
+export MASKS_SPS=${MASKS_SPS:-/sps/lsst/users/$USER}
+export MASKS_REPO=${MASKS_REPO:-$MASKS_SPS/software/sys_mapping_masks}
+export MASKS_STARS=${MASKS_STARS:-$MASKS_SPS/stars_gaia_dr4/bright/gaia_dr4_bright_G16.0.fits}
+export MASKS_TIER=${MASKS_TIER:-$MASKS_SPS/ls11_rmagGAL/bgsr21s/results/tier_xcorr_v5}
+export MASKS_OUT_DIR=${MASKS_OUT_DIR:-$MASKS_SPS/sys_mapping_masks}
+export MASKS_ACTIVATE=${MASKS_ACTIVATE:-"source $HOME/miniforge3/bin/activate $MASKS_SPS/envs/ls11"}
