@@ -16,6 +16,8 @@ The templates are available on Zenodo, [doi:10.5281/zenodo.24600373](https://doi
 Joint inference of multiplicative and additive systematics in galaxy clustering, after
 [Berlfein et al. 2024](https://arxiv.org/abs/2401.12293).
 
+To learn decontamination with the package, follow the twelve [tutorial notebooks](#tutorial-notebooks), from one template on a mock to real galaxy and cluster catalogues from Zenodo.
+
 ---
 
 ## Template pre-selection
@@ -279,24 +281,27 @@ SYS_MAPPING_ROOT=~/software/sys_mapping python characterisation/run_crossterm_bi
 
 ## Tutorial notebooks
 
-Ten notebooks in [`docs/notebooks/`](docs/notebooks/) form one course on decontamination, from one template on a mock to real galaxy and cluster catalogues.
+Twelve notebooks in [`docs/notebooks/`](docs/notebooks/) form one course on decontamination, in five parts: the basics, the methods, survey maps and real data, masks, and the budget of a dataset.
 Read them in order: each builds on the previous ones.
 They are rendered with their outputs in the documentation.
+Notebooks 02 and 12 reproduce Figs. 2–4 of the `sys_mapping` technical paper (Comparat, in prep., Sect. 3).
 
-| Notebook | What it teaches | Data | Time |
-|---|---|---|---|
-| [01 contamination basics](docs/notebooks/01_contamination_basics.ipynb) | additive and multiplicative contamination by one template, the least-squares amplitude, weights, under- and over-correction of $w(\theta)$, chance correlation of a clean field with a template | mock | 10 s |
-| [02 fitting methods](docs/notebooks/02_fitting_methods.ipynb) | the six methods and `ISD-2` on three templates, their weights, the two-point correction with its cross-template terms | mock | 20 s |
-| [03 calibrated statistics](docs/notebooks/03_calibrated_statistics.ipynb) | amplitude errors, template significance, residual test and likelihood-ratio test, with and without a null from GLASS realisations; the over-correction bias of $w(\theta)$ | mock | 40 s |
-| [04 non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb) | threshold and saturating responses, the marginal fit of ISD, ISD-1, ISD-3 and OLS weights against the truth | mock | 10 s |
-| [05 survey templates](docs/notebooks/05_survey_templates.ipynb) | the template maps on Zenodo, their correlations and condition number, cross-template terms in $w(\theta)$ and in the pseudo-$C_\ell$ | templates | 15 s |
-| [06 GLASS pipeline](docs/notebooks/06_glass_pipeline.ipynb) | the pipeline end to end on a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps | templates | 3 min |
-| [07 LS10 bright galaxies](docs/notebooks/07_ls10_bgs_galaxies.ipynb) | a real sample (LS10 BGS, $\log_{10} M_* \ge 11$, 1.6 million galaxies): resolution by occupancy, naive and calibrated significances, template selection with a held-out test, the combined fit, $w(\theta)$ and its over-correction bias, the weight file | BGS, templates | 1 min |
-| [08 DR11 galaxy clusters](docs/notebooks/08_rema_dr11_clusters.ipynb) | the rema clusters of the Legacy Surveys DR11 (371 989 clusters, $0.1 < z < 0.75$): cluster density against depth in three redshift bins, its significance, OLS and ISD corrections, $w(\theta)$ before and after | clusters, templates | 1 min |
-| [09 star masks](docs/notebooks/09_star_masks.ipynb) | masking radii around stars measured from the galaxies, on a catalogue whose answer is known | mock | 30 s |
-| [10 using star masks](docs/notebooks/10_using_star_masks.ipynb) | from FITS files to a veto column and a HEALPix map of the unmasked fraction | mock | 40 s |
+| Part | Notebook | What it teaches | Data | Time |
+|---|---|---|---|---|
+| Basics | [01 contamination basics](docs/notebooks/01_contamination_basics.ipynb) | additive and multiplicative contamination by one template, the least-squares amplitude, weights, under- and over-correction of $w(\theta)$, chance correlation of a clean field with a template | mock | 10 s |
+| | [02 halo bias and contamination](docs/notebooks/02_halo_bias_and_contamination.ipynb) | the halo bias sets the width of the counts in pixels; a contamination widens it and raises the inferred bias and halo mass; a correction of strength $k$ restores it | *Uchuu* counts, templates | 20 s |
+| Methods | [03 fitting methods](docs/notebooks/03_fitting_methods.ipynb) | the six methods and `ISD-2` on three templates, their weights, the two-point correction with its cross-template terms | mock | 20 s |
+| | [04 calibrated statistics](docs/notebooks/04_calibrated_statistics.ipynb) | amplitude errors, template significance, residual test and likelihood-ratio test, with and without a null from GLASS realisations; the over-correction bias of $w(\theta)$ | mock | 40 s |
+| | [05 non-linear responses and ISD](docs/notebooks/05_nonlinear_responses_isd.ipynb) | threshold and saturating responses, the marginal fit of ISD, ISD-1, ISD-3 and OLS weights against the truth | mock | 10 s |
+| Survey maps and real data | [06 survey templates](docs/notebooks/06_survey_templates.ipynb) | the template maps on Zenodo, their correlations and condition number, cross-template terms in $w(\theta)$ and in the pseudo-$C_\ell$ | templates | 15 s |
+| | [07 GLASS pipeline](docs/notebooks/07_glass_pipeline.ipynb) | the pipeline end to end on a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps | templates | 3 min |
+| | [08 LS10 bright galaxies](docs/notebooks/08_ls10_bgs_galaxies.ipynb) | a real sample (LS10 BGS, $\log_{10} M_* \ge 11$, 1.6 million galaxies): resolution by occupancy, naive and calibrated significances, template selection with a held-out test, the combined fit, $w(\theta)$ and its over-correction bias, the weight file | BGS, templates | 1 min |
+| | [09 DR11 galaxy clusters](docs/notebooks/09_rema_dr11_clusters.ipynb) | the rema clusters of the Legacy Surveys DR11 (371 989 clusters, $0.1 < z < 0.75$): cluster density against depth in three redshift bins, its significance, OLS and ISD corrections, $w(\theta)$ before and after | clusters, templates | 1 min |
+| Masks | [10 star masks](docs/notebooks/10_star_masks.ipynb) | masking radii around stars measured from the galaxies, on a catalogue whose answer is known | mock | 30 s |
+| | [11 using star masks](docs/notebooks/11_using_star_masks.ipynb) | from FITS files to a veto column and a HEALPix map of the unmasked fraction | mock | 40 s |
+| Budget | [12 correction budget](docs/notebooks/12_correction_budget.ipynb) | the precision of a correction against survey area; for a given dataset, whether a contamination is detectable, whether correcting it pays, and how precise the correction must be, applied to the samples of 08 and 09 | *Uchuu* counts, templates | 10 s |
 
-Times are measured on a laptop CPU with the real data; notebook 08 needs 7 GB of memory to read its randoms.
+Times are measured on a laptop CPU with the real data; notebook 09 needs 7 GB of memory to read its randoms.
 
 ### Data
 
@@ -305,9 +310,11 @@ A notebook whose variable is unset falls back to synthetic data, so that every n
 
 | Variable | Record | Files | Notebooks |
 |---|---|---|---|
-| `SYS_MAPPING_TEMPLATES` | template maps, [doi:10.5281/zenodo.24600373](https://doi.org/10.5281/zenodo.24600373) | `LS_DR10`, `LS_DR11`, `SFD`, `HI`, `Planck`, `Gaia`, `Gaia_DR4` zips, unzipped in one directory | 05–08 |
-| `SYS_MAPPING_LS10_BGS` | LS10 galaxy samples of Comparat et al. (2025), [doi:10.5281/zenodo.15111974](https://doi.org/10.5281/zenodo.15111974) | `LSDR10_GALxEVT.zip` (2.2 GB); the variable points to `Galaxy_samples/data_and_randoms` | 07 |
-| `SYS_MAPPING_REMA_DR11` | rema cluster catalogue of LS DR11 south, [doi:10.5281/zenodo.24556115](https://doi.org/10.5281/zenodo.24556115) | `randoms_lambda_vlim.fits.gz` (0.96 GB); the variable points to its directory | 08 |
+| `SYS_MAPPING_TEMPLATES` | template maps, [doi:10.5281/zenodo.24600373](https://doi.org/10.5281/zenodo.24600373) | `LS_DR10`, `LS_DR11`, `SFD`, `HI`, `Planck`, `Gaia`, `Gaia_DR4` zips, unzipped in one directory | 02, 06–09, 12 |
+| `SYS_MAPPING_LS10_BGS` | LS10 galaxy samples of Comparat et al. (2025), [doi:10.5281/zenodo.15111974](https://doi.org/10.5281/zenodo.15111974) | `LSDR10_GALxEVT.zip` (2.2 GB); the variable points to `Galaxy_samples/data_and_randoms` | 08 |
+| `SYS_MAPPING_REMA_DR11` | rema cluster catalogue of LS DR11 south, [doi:10.5281/zenodo.24556115](https://doi.org/10.5281/zenodo.24556115) | `randoms_lambda_vlim.fits.gz` (0.96 GB); the variable points to its directory | 09 |
+
+The *Uchuu* halo counts of notebooks 02 and 12 ship with the repository, in [`docs/notebooks/data/`](docs/notebooks/data/README.txt): the central haloes of the full-sky lightcone of [Ishiyama et al. (2021)](https://ui.adsabs.harvard.edu/abs/2021MNRAS.506.4210I/abstract) at $0.22 < z < 0.27$, counted at NSIDE 64 above six halo masses, with the bias of [Comparat et al. (2017)](https://ui.adsabs.harvard.edu/abs/2017MNRAS.469.4157C/abstract) predicted for them (0.3 MB).
 
 ```bash
 mkdir -p sys_mapping_templates && cd sys_mapping_templates
@@ -328,7 +335,7 @@ export SYS_MAPPING_REMA_DR11=$PWD
 
 ```bash
 python docs/tools/run_notebooks.py                         # execute all and write the outputs
-python docs/tools/run_notebooks.py 07_ls10_bgs_galaxies    # one, by stem
+python docs/tools/run_notebooks.py 08_ls10_bgs_galaxies    # one, by stem
 SYS_MAPPING_FAST=1 python docs/tools/run_notebooks.py --no-write   # as CI does: reduced grids, files unchanged
 ```
 

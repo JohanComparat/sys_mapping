@@ -31,7 +31,7 @@ Copy the files into one directory and pass it as ``--template-dir``; the script 
 ``*.fits`` there and degrades each map to the resolution of the sample.
 The files are named ``{NAME}_NSIDE_{nside:04d}.fits``, with one column ``NAME``, so
 :func:`~sys_mapping.maps.load_real_template` also reads them one at a time, as
-:doc:`notebooks/05_survey_templates` and :doc:`notebooks/07_ls10_bgs_galaxies` do.
+:doc:`notebooks/06_survey_templates` and :doc:`notebooks/08_ls10_bgs_galaxies` do.
 
 ----
 

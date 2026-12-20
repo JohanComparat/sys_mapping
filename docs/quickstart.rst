@@ -61,7 +61,7 @@ The methods
      - 10 s
 
 Times are orders of magnitude at NSIDE 32 with three templates, first call including JAX
-compilation, as measured in :doc:`notebooks/02_fitting_methods`.
+compilation, as measured in :doc:`notebooks/03_fitting_methods`.
 ``sampler="emcee"`` selects the emcee sampler for either MCMC method instead.
 
 Each method returns per-pixel weights, clipped to :math:`[1/20, 20]`.
@@ -96,53 +96,65 @@ The smallest call
 Tutorials
 ---------
 
-The tutorials form one course, from a single template on a mock to real galaxy and cluster
-catalogues.
-Notebooks 01 to 06, 09 and 10 run on synthetic mocks or on the public template maps, in about a
-minute each on a laptop CPU.
-Notebooks 07 and 08 read catalogues from Zenodo, and fall back to a mock when they are not on
-disc.
+The tutorials form one course in five parts, from a single template on a mock to real galaxy and
+cluster catalogues and to the question of how far a given dataset can be corrected.
+Notebooks 08 and 09 read catalogues from Zenodo, and fall back to a mock when they are not on
+disc; the others run on synthetic mocks, on the public template maps, or on the *Uchuu* halo
+counts shipped in ``docs/notebooks/data/``, in about a minute each on a laptop CPU.
 
 .. list-table::
    :header-rows: 1
-   :widths: 35 65
+   :widths: 14 30 56
 
-   * - Notebook
+   * - Part
+     - Notebook
      - Content
-   * - :doc:`notebooks/01_contamination_basics`
+   * - Basics
+     - :doc:`notebooks/01_contamination_basics`
      - One template: additive and multiplicative contamination, the least-squares amplitude,
        weights, under- and over-correction of :math:`w(\theta)`, and the chance correlation of a
        clean field with the template
-   * - :doc:`notebooks/02_fitting_methods`
+   * -
+     - :doc:`notebooks/02_halo_bias_and_contamination`
+     - Figs. 2 and 3 of the technical paper on *Uchuu* haloes: the halo bias sets the width of
+       the counts in pixels, a contamination widens it and raises the inferred bias, and a
+       correction of strength :math:`k` restores it
+   * - Methods
+     - :doc:`notebooks/03_fitting_methods`
      - Three templates on one mock: the six methods and ``ISD-2``, their weights, and the
        two-point correction with its cross-template terms
-   * - :doc:`notebooks/03_calibrated_statistics`
+   * -
+     - :doc:`notebooks/04_calibrated_statistics`
      - Amplitude errors, template significance, residual correlation and likelihood-ratio test,
        each with and without a calibrated null, and the over-correction bias of :math:`w(\theta)`
-   * - :doc:`notebooks/04_nonlinear_responses_isd`
+   * -
+     - :doc:`notebooks/05_nonlinear_responses_isd`
      - Non-linear template responses, the marginal fit of ISD, and ISD-1, ISD-3 and OLS weights
        against the truth
-   * - :doc:`notebooks/05_survey_templates`
+   * - Survey maps and real data
+     - :doc:`notebooks/06_survey_templates`
      - The template maps from Zenodo: the Legacy Surveys, dust, neutral hydrogen, infrared and
        Gaia DR4 maps, their correlations, and what the cross-template terms add to the correction
-   * - :doc:`notebooks/06_glass_pipeline`
-     - The pipeline end to end on a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps:
-       the fit of the combined model, the decontaminated map, and :math:`w(\theta)` clean,
-       contaminated and decontaminated
-   * - :doc:`notebooks/07_ls10_bgs_galaxies`
+   * -
+     - :doc:`notebooks/07_glass_pipeline`
+     - The pipeline end to end on a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps
+   * -
+     - :doc:`notebooks/08_ls10_bgs_galaxies`
      - The Legacy Surveys DR10 bright galaxies with :math:`\log_{10} M_* \ge 11` (Zenodo
-       15111974): resolution by occupancy, a null from the matched spectrum, naive and calibrated
-       significances, template selection with a held-out test, the fit, :math:`w(\theta)` with its
-       over-correction bias, and the weight file
-   * - :doc:`notebooks/08_rema_dr11_clusters`
+       15111974): naive and calibrated significances, template selection with a held-out test,
+       the fit, :math:`w(\theta)` with its over-correction bias, and the weight file
+   * -
+     - :doc:`notebooks/09_rema_dr11_clusters`
      - The rema galaxy clusters of the Legacy Surveys DR11 (Zenodo 24556115): cluster density
-       against depth in three redshift bins, its significance, the shape of the response,
-       correction with least squares and ISD, and :math:`w(\theta)` before and after
-   * - :doc:`notebooks/09_star_masks`
-     - Masking radii around stars measured from a synthetic catalogue whose answer is known,
-       the three criteria, the fit of the radius against magnitude, and the profiles after masking
-   * - :doc:`notebooks/10_using_star_masks`
-     - From FITS files to a veto column and a HEALPix map of the unmasked fraction: a published
-       relation, measured radii, saving and reading the mask, the area per magnitude, other sources
+       against depth in three redshift bins, its significance, OLS and ISD corrections
+   * - Masks
+     - :doc:`notebooks/10_star_masks`, :doc:`notebooks/11_using_star_masks`
+     - Masking radii around stars measured from the galaxies, and the mask from FITS files to a
+       veto column and a HEALPix map of the unmasked fraction
+   * - Budget
+     - :doc:`notebooks/12_correction_budget`
+     - Fig. 4 of the technical paper, then the budget of the samples of 08 and 09: whether a
+       contamination is detectable, whether correcting it pays, and how precise the correction
+       must be
 
 ``docs/tools/run_notebooks.py`` executes them in place.

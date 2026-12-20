@@ -1,6 +1,10 @@
 Pedagogy of decontamination
 ===========================
 
+The notebooks :doc:`notebooks/02_halo_bias_and_contamination` and :doc:`notebooks/12_correction_budget`
+reproduce the three figures of this page from the *Uchuu* counts shipped with the repository, and
+apply the correction budget to the galaxy and cluster samples of the tutorials.
+
 This page shows, on a simulated sky with no systematic of its own, what a template contamination does to the distribution of galaxy counts per pixel, what its correction recovers, and what an under- or over-correction leaves behind.
 It has three figures, each made by one script in ``scripts/``: the link between halo bias and the width of the count distribution, the injection and removal of a systematic, and the correction budget as a function of survey area.
 

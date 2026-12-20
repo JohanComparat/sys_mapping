@@ -1,5 +1,6 @@
 TODO
 data/
+!docs/notebooks/data/
 logs/
 __pycache__/
 *.pyc

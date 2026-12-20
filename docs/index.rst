@@ -25,15 +25,17 @@ The templates are available on Zenodo, `doi:10.5281/zenodo.24600373 <https://doi
    :caption: Tutorials
 
    notebooks/01_contamination_basics
-   notebooks/02_fitting_methods
-   notebooks/03_calibrated_statistics
-   notebooks/04_nonlinear_responses_isd
-   notebooks/05_survey_templates
-   notebooks/06_glass_pipeline
-   notebooks/07_ls10_bgs_galaxies
-   notebooks/08_rema_dr11_clusters
-   notebooks/09_star_masks
-   notebooks/10_using_star_masks
+   notebooks/02_halo_bias_and_contamination
+   notebooks/03_fitting_methods
+   notebooks/04_calibrated_statistics
+   notebooks/05_nonlinear_responses_isd
+   notebooks/06_survey_templates
+   notebooks/07_glass_pipeline
+   notebooks/08_ls10_bgs_galaxies
+   notebooks/09_rema_dr11_clusters
+   notebooks/10_star_masks
+   notebooks/11_using_star_masks
+   notebooks/12_correction_budget
 
 .. toctree::
    :maxdepth: 2

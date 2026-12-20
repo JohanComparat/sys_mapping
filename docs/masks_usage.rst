@@ -6,7 +6,7 @@ The radius of a circle depends on the magnitude of the star, and on its colour i
 From the circles, the module flags every galaxy or random inside one, and gives the unmasked fraction of every HEALPix pixel.
 The radius comes from a published relation or from the galaxy catalogue itself.
 This page gives the steps to build and apply a mask.
-:doc:`masks` gives the method, and the notebook :doc:`notebooks/10_using_star_masks` runs every step on small files.
+:doc:`masks` gives the method, and the notebook :doc:`notebooks/11_using_star_masks` runs every step on small files.
 
 Two ways to set the radius
 --------------------------

@@ -5,7 +5,7 @@ Read the Docs renders the outputs stored in each ``.ipynb`` and executes nothing
 reader sees what this script last wrote.
 
     python docs/tools/run_notebooks.py                  # every notebook
-    python docs/tools/run_notebooks.py 07_ls10_bgs_galaxies    # one, by stem
+    python docs/tools/run_notebooks.py 08_ls10_bgs_galaxies    # one, by stem
     SYS_MAPPING_FAST=1 python docs/tools/run_notebooks.py --no-write   # CI: run, keep the files
 
 ``SYS_MAPPING_FAST=1`` makes each notebook use fewer mocks and a coarser grid.
@@ -13,11 +13,11 @@ Three environment variables point to data on Zenodo; a notebook falls back to sy
 when the one it needs is unset, so set them before writing the outputs that the docs show:
 
 - ``SYS_MAPPING_TEMPLATES``: the unzipped template maps (doi:10.5281/zenodo.24600373), read by
-  notebooks 05 to 08;
+  notebooks 02, 06 to 09 and 12;
 - ``SYS_MAPPING_LS10_BGS``: ``Galaxy_samples/data_and_randoms`` of doi:10.5281/zenodo.15111974,
-  read by notebook 07;
+  read by notebook 08;
 - ``SYS_MAPPING_REMA_DR11``: the directory holding ``randoms_lambda_vlim.fits.gz`` of
-  doi:10.5281/zenodo.24556115, read by notebook 08.
+  doi:10.5281/zenodo.24556115, read by notebook 09.
 """
 from __future__ import annotations
 
