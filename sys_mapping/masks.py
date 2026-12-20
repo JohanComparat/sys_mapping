@@ -1,6 +1,6 @@
 """Circular masks around foreground sources, with radii measured from the data.
 
-This module takes a catalogue of nuisance sources (bright stars, galaxy clusters,
+This module takes a catalogue of foreground sources (bright stars, galaxy clusters,
 large galaxies, X-ray sources), a galaxy catalogue and its randoms, and returns
 the radius to mask around each source.
 It measures the stacked galaxy density profile around the sources in bins of
@@ -78,8 +78,8 @@ def radec_to_xyz(ra, dec) -> np.ndarray:
 def arcsec_to_chord(r_arcsec) -> np.ndarray:
     """Return the chord length on the unit sphere of an angle in arcsec.
 
-    The chord of an angle :math:`\\theta` is :math:`2\\sin(\\theta/2)`; a
-    k-d tree on unit vectors counts pairs within a chord.
+    The chord of an angle :math:`\\theta` is :math:`2\\sin(\\theta/2)`.
+    A k-d tree on unit vectors counts pairs within a chord.
 
     Examples
     --------
@@ -265,14 +265,16 @@ def stacked_radial_profile(
     A profile consistent with zero at all radii means no contamination.
 
     The global normalisation assumes the sources sample the footprint like
-    the galaxies; far from the sources the profile then tends to zero, since
-    the excess around the other sources is part of :math:`N_D`.
+    the galaxies.
+    Far from the sources the profile then tends to zero, since the excess
+    around the other sources is part of :math:`N_D`.
     When the sources sit where the mean galaxy density differs from that of
     the footprint (a sub-region, a depth gradient), the far profile tends to a
     constant instead.
     With ``normalisation="outer"`` the ratio :math:`N_R/N_D` is taken from the
     ``n_outer`` outermost annuli, as Coupon et al. (2018) normalise to an
-    outer annulus; the outer edge must then lie beyond the contamination.
+    outer annulus.
+    The outer edge must then lie beyond the contamination.
 
     Parameters
     ----------
@@ -347,7 +349,7 @@ def radial_profiles_by_magnitude(
         With ``iterative=True`` the area at each class's radius is removed
         after the bin, before the fainter bins are measured.
     iterative_min_src : with ``iterative=True``, profiles of fewer sources are
-        not used to exclude area, since their radius is dominated by noise
+        left out of the exclusion, since noise dominates their radius
         (neutral: 0)
     src_ra, src_dec, gal_ra, gal_dec, ran_ra, ran_dec, r_edges_arcsec, gal_w, ran_w, n_patches, normalisation, n_outer
         as in :func:`stacked_radial_profile`
@@ -687,16 +689,18 @@ def fit_radius_magnitude(mag, radius, radius_err=None, form: str = "loglinear",
     * ``"broken"``: two slopes meeting at :math:`m_{\\rm b}`,
       :math:`\\log_{10} R = a + b_{\\rm bright}\\min(m - m_{\\rm b}, 0)
       + b_{\\rm faint}\\max(m - m_{\\rm b}, 0)`, as the HSC relation of
-      Coupon et al. (2018) breaks at G = 9; with ``m_break=None`` the break is
-      chosen on a grid by least :math:`\\chi^2`;
+      Coupon et al. (2018) breaks at G = 9, and with ``m_break=None`` the
+      break is chosen on a grid by least :math:`\\chi^2`;
     * ``"nodes"``: linear interpolation of :math:`\\log_{10} R` between the
       measured points, as in Zhou et al. (2023, App. D), constant beyond them.
 
     Bins with no radius (0, no contamination) or no finite radius are left out.
     The least-squares fit is weighted by :math:`(R \\ln 10/\\sigma_R)^2` when
-    ``radius_err`` is given, and the parameter covariance is then scaled by the
-    reduced :math:`\\chi^2` when it exceeds one; without ``radius_err`` the
-    covariance comes from the scatter of the residuals in :math:`\\log_{10} R`.
+    ``radius_err`` is given.
+    The parameter covariance is then scaled by the reduced :math:`\\chi^2`
+    when it exceeds one.
+    Without ``radius_err``, the covariance comes from the scatter of the
+    residuals in :math:`\\log_{10} R`.
 
     Parameters
     ----------
@@ -890,8 +894,8 @@ class CircularMask:
     def veto(self, ra, dec, chunk: int = 100_000) -> np.ndarray:
         """Return True for the positions inside at least one circle.
 
-        The test is exact (chord distance on the unit sphere); circles are
-        processed in chunks of ``chunk`` to bound memory.
+        The test is exact, on the chord distance on the unit sphere.
+        The circles are processed in chunks of ``chunk`` to bound memory.
 
         Examples
         --------
@@ -937,8 +941,8 @@ class CircularMask:
                          footprint: np.ndarray | None = None) -> np.ndarray:
         """Return the unmasked fraction of each HEALPix pixel (RING order).
 
-        Each pixel is divided into ``(nside_sub/nside)**2`` sub-pixels; a
-        sub-pixel is masked when its centre lies in a circle.
+        Each pixel is divided into ``(nside_sub/nside)**2`` sub-pixels.
+        A sub-pixel is masked when its centre lies in a circle.
         Circles smaller than a sub-pixel are missed, so ``nside_sub`` should
         resolve the smallest radius (N_side 16384 has 12.9 arcsec pixels).
 
@@ -1028,7 +1032,8 @@ class CircularMask:
         A cap is the unit vector of the centre and :math:`1 - \\cos\\theta`, with
         :math:`\\theta` the radius (Hamilton & Tegmark 2004, Sec. 2).
         The file is neither pixelised nor balkanised, so overlapping circles
-        stay separate polygons; ``pymangle.Mangle`` reads it.
+        stay separate polygons.
+        ``pymangle.Mangle`` reads it.
 
         Examples
         --------

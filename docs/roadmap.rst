@@ -184,7 +184,8 @@ Masks
 -----
 
 :mod:`sys_mapping.masks` builds circular masks around Gaia stars, with radii measured from the galaxy density profile (:doc:`masks`).
-It was run on 74 deg² of the Legacy Surveys DR11 south only.
+It was run on 74 deg² of the Legacy Surveys DR11 south.
+Runs on the LS11 RED, BLUE and ALL samples, with the stars split in colour, are under way at CC-IN2P3.
 
 Other source catalogues
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -195,14 +196,21 @@ Stars fainter than G = 16 need the Gaia DR4 removal catalogue of ``scripts/stars
 A dependence on more than magnitude
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The radius may depend on colour (red stars are brighter in :math:`z`; legacypipe masks them by their predicted :math:`z + 1`), on the camera (DESI North and South differ), and on the depth.
+The radius per class of star colour is implemented (``src_class``, ``fit_star_mask_by_colour.py``).
+The radius may also depend on the camera (DESI North and South differ) and on the depth.
 The work is a fit of the radius on these variables, with the bins of the profile split accordingly.
 
 Non-circular shapes
 ~~~~~~~~~~~~~~~~~~~
 
-Diffraction spikes and bleed trails extend beyond the circle that clears the halo; HSC and Euclid mask them with rectangles of :math:`1.5R \times 0.15R` (Coupon et al. 2018).
-Ghosts sit at an offset from the star set by the optics.
+Diffraction spikes and bleed trails extend beyond the circle that clears the halo.
+HSC masks them with rectangles of :math:`1.5R \times 0.15R` (Coupon et al. 2018).
+Ghosts sit at an offset from the star set by the optics, and Euclid masks them for stars brighter than about 10 mag.
+
+Comparison with healsparse
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``scripts/masks/compare_mask_tools.py`` compares the veto and area with healsparse once it is in the development environment.
 
 ----
 

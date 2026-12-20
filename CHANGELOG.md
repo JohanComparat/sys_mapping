@@ -5,10 +5,18 @@
 ### Added
 
 - `sys_mapping.masks`: circular masks around foreground sources, with radii measured from the galaxy catalogue.
-  `radial_profiles_by_magnitude` stacks the density contrast of galaxies around the sources in bins of magnitude, with jackknife errors, from bright to faint so that the halo of a bright star does not enter the profile of a fainter one.
-  `radius_threshold`, `radius_asymmetric` and `radius_significance` choose a radius per bin; `fit_radius_magnitude` fits it as a function of magnitude; `REFERENCE_RELATIONS` holds the Legacy Surveys, HSC, eBOSS and DESI LRG relations.
+  `radial_profiles_by_magnitude` stacks the density contrast of galaxies around the sources in bins of magnitude, and per source class with `src_class`, with jackknife errors.
+  It processes the bins from bright to faint, removing the area masked around brighter sources.
+  `radius_threshold`, `radius_asymmetric`, `radius_significance` and `radius_threshold_significant` choose a radius per bin.
+  `fit_radius_magnitude` fits it as a function of magnitude, and `REFERENCE_RELATIONS` holds the Legacy Surveys, HSC, eBOSS and DESI LRG relations.
   `CircularMask` vetoes positions and gives the unmasked fraction of HEALPix pixels and the masked area.
-- `scripts/masks/fit_star_mask_radii.py`, which runs the chain on a star catalogue, galaxies and randoms, and writes the radii, the relation, the mask, the veto columns, a HEALPix map of the unmasked fraction and the figures.
+  It reads and writes FITS tables and mangle polygon files (`to_mangle`, `from_mangle`), and takes one relation per source class.
+- `scripts/masks/fit_star_mask_radii.py` runs the chain on Legacy Surveys sweeps.
+  It writes the radii, the relation, the mask, the veto columns, a HEALPix map of the unmasked fraction and the figures.
+- `scripts/masks/fit_star_mask_by_colour.py` runs it on a ready-made sample (DATA and RAND tables) over its whole footprint, with the stars split in the Gaia BP − RP classes of `scripts/stars_gaia_dr4/05b_colour_split.py`.
+  `compare_colour_masks.py` compares the masks of several samples, and `job.sh` runs a driver as a Slurm job.
+- `scripts/masks/compare_mask_tools.py` compares the veto, area and run time of `CircularMask` with pymangle and healsparse.
+- `scripts/masks/ads_mask_literature.py` checks the cited references and searches the literature on masks with the NASA ADS API.
 - `scripts/zenodo/make_package.py`, the script that builds the template maps on Zenodo (doi:10.5281/zenodo.24600374) from the original files. It is the script distributed in the record, with an `--out` option for the output directory (default `~/data/zenodo/sys_mapping_templates_v1.4.6`).
 - `scripts/zenodo/ls_dr11/`, the scripts, modules and configuration of ls11-rmagGAL (commit `749d9ed`) and make-sample-ls11 (commit `8132765`) that made the Legacy Surveys DR11 maps of that record. The folder runs on its own from the DR11 randoms, the Gaia star-count maps and the summary table of the objects. `scripts/zenodo/README.md` gives the origin of each folder of the record, the input data and the steps.
 - `LikelihoodRatioResult`, `MockCatalogDict` and `make_response_grid` import from `sys_mapping` directly.
@@ -19,8 +27,13 @@
 
 ### Documentation
 
-- The page "Masks around foreground sources" and the notebook `06_star_masks`.
+- The page "Masks around foreground sources" and the notebook `06_star_masks`, with the references checked against NASA ADS and the comparison with mangle.
 - The page "Star masks in practice" (inputs, driver options, outputs, how to apply and check a mask) and the notebook `07_using_star_masks`, which goes from FITS files to a veto column and a HEALPix map.
+- A "Masks around foreground sources" section in the bibliography, with ADS and arXiv links.
+
+### Fixed (documentation)
+
+- The bibliography entry of Ross et al. (2011) names its first author, A. J. Ross, and its pages, MNRAS 417, 1350.
 - Five tutorial notebooks under `docs/notebooks/`: the quickstart on one mock, from catalogues to per-galaxy weights, calibrated statistics, non-linear responses and ISD, and the survey templates from Zenodo.
   Their outputs are committed and Read the Docs renders them without executing them; `docs/tools/run_notebooks.py` executes them in place, and a CI job executes them on reduced grids (`SYS_MAPPING_FAST=1`).
 - The quickstart page gives the methods, the smallest call and the list of tutorials; its worked example moved to the first notebook.

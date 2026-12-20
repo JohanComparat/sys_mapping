@@ -164,7 +164,9 @@ python scripts/masks/fit_star_mask_radii.py \
     --out-dir ~/data/sys_mapping_masks/ls_dr11_south_test
 ```
 
-The method is on the [masks page](https://sys-mapping.readthedocs.io/en/latest/masks.html), and how to run the driver and apply its outputs on [Star masks in practice](https://sys-mapping.readthedocs.io/en/latest/masks_usage.html).
+`scripts/masks/fit_star_mask_by_colour.py` does the same on a ready-made sample (DATA and RAND tables), with the stars split in Gaia BP − RP, and `scripts/masks/job.sh` runs it as a Slurm job.
+`scripts/masks/compare_mask_tools.py` compares the masks with pymangle and healsparse.
+The method is on the [masks page](https://sys-mapping.readthedocs.io/en/latest/masks.html), and how to run the drivers and apply their outputs on [Star masks in practice](https://sys-mapping.readthedocs.io/en/latest/masks_usage.html).
 
 ### Validation and characterisation scripts
 
@@ -318,7 +320,7 @@ The documentation covers the method, the API, validation on mocks, the detectabi
 | `simulation` | `ContaminationConfig`, `LEVELS`, `make_contamination_grid`, `load_uchuu_mock`, `load_systematic_maps`, `apply_footprint_mask`, `inject_systematics`, `run_wtheta_recovery`, `make_response_grid`, `DEFAULT_MAP_NAMES`, `DEFAULT_METHODS`, `save_simulation_catalog`, `load_simulation_catalog` |
 | `power_spectrum` | `measure_pseudo_cl`, `subtract_template_cl`, `harmonic_bias`, `mode_projection_bias` |
 | `utils` | `template_correlation_matrix`, `measure_two_point_function`, `measure_two_point_function_corrfunc`, `measure_cross_two_point_function`, `measure_kk_correlation_treecorr`, `measure_kk_correlation_corrfunc`, `measure_kk_covariance_treecorr`, `compute_covariance_matrix`, `compute_amplitude_bias` |
-| `masks` | `stacked_radial_profile`, `radial_profiles_by_magnitude`, `RadialProfile`, `radius_threshold`, `radius_asymmetric`, `radius_significance`, `RADIUS_METHODS`, `choose_radii`, `fit_radius_magnitude`, `RadiusRelation`, `REFERENCE_RELATIONS`, `CircularMask`, `radec_to_xyz`, `arcsec_to_chord`, `angular_separation` |
+| `masks` | `stacked_radial_profile`, `radial_profiles_by_magnitude`, `RadialProfile`, `radius_threshold`, `radius_asymmetric`, `radius_significance`, `radius_threshold_significant`, `RADIUS_METHODS`, `choose_radii`, `fit_radius_magnitude`, `RadiusRelation`, `REFERENCE_RELATIONS`, `CircularMask`, `radec_to_xyz`, `arcsec_to_chord`, `angular_separation` |
 | `plotting` | `METHOD_COLORS`, `METHOD_LINESTYLES`, `METHOD_MARKERS`, `METHOD_LABELS`, `METHOD_ORDER` |
 
 The symbols above import from `sys_mapping` directly.

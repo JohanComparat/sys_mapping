@@ -1,10 +1,12 @@
 Star masks in practice
 ======================
 
-This page says how to build a star mask for a galaxy catalogue and apply it; the method behind each step is on :doc:`masks`, and the notebook :doc:`notebooks/07_using_star_masks` runs every step on small files.
-``sys_mapping.masks`` takes a list of stars with their magnitudes, and returns a circle around each star whose radius depends on the magnitude.
-From these circles it gives a flag for every galaxy or random inside a circle, and the unmasked fraction of every HEALPix pixel.
-The radius comes either from a published relation or from the galaxy catalogue itself.
+``sys_mapping.masks`` takes a list of stars with their magnitudes and returns a circle around each star.
+The radius of a circle depends on the magnitude of the star, and on its colour if asked.
+From the circles, the module flags every galaxy or random inside one, and gives the unmasked fraction of every HEALPix pixel.
+The radius comes from a published relation or from the galaxy catalogue itself.
+This page gives the steps to build and apply a mask.
+:doc:`masks` gives the method, and the notebook :doc:`notebooks/07_using_star_masks` runs every step on small files.
 
 Two ways to set the radius
 --------------------------
@@ -18,48 +20,56 @@ Two ways to set the radius
      - Measured on the catalogue
    * - Needs
      - stars
-     - stars, galaxies not yet masked around them, and randoms
+     - stars, galaxies and randoms
    * - Gives
      - the mask
-     - the radius per bin of magnitude, the fitted relation and the mask
+     - the radius per bin, the fitted relation and the mask
    * - Code
      - ``CircularMask.from_catalogue(ra, dec, G, REFERENCE_RELATIONS["legacypipe_medium"], mag_max=16)``
-     - ``scripts/masks/fit_star_mask_radii.py``, or the functions of steps 2–3 of the notebook
+     - ``scripts/masks/fit_star_mask_radii.py`` or ``fit_star_mask_by_colour.py``
    * - Use it when
-     - the catalogue comes from the same pipeline as the relation, or for a first look
-     - the catalogue has its own depth, deblender or selection, as most do
+     - the catalogue comes from the pipeline of the relation, or for a first look
+     - the catalogue has its own depth, deblender or selection
 
-:data:`~sys_mapping.masks.REFERENCE_RELATIONS` holds five relations: Legacy Surveys MEDIUM and BRIGHT, HSC, eBOSS and DESI LRG; their references are on :doc:`masks`.
-We recommend measuring the radii once per catalogue: on the Legacy Surveys DR11 south galaxies with :math:`r < 23`, the measured radii are 8 per cent larger than those of the MEDIUM bit, with the same slope.
+:data:`~sys_mapping.masks.REFERENCE_RELATIONS` holds five relations, listed on :doc:`masks`.
+We recommend measuring the radii once per catalogue.
+On the Legacy Surveys DR11 south galaxies with :math:`r < 23`, the measured radii are 8% larger than those of the MEDIUM bit, with the same slope.
 
-What you need
--------------
+Inputs
+------
 
 .. list-table::
    :header-rows: 1
-   :widths: 18 42 40
+   :widths: 16 34 50
 
    * - Input
      - Columns
      - Conditions
    * - Stars
-     - RA, Dec (degrees), a magnitude (Gaia G)
-     - positions at the epoch of the galaxy catalogue; the region padded by the largest radius, so that stars just outside still mask the edge
+     - RA, Dec (degrees), Gaia G, and BP − RP for the colour split
+     - positions at the epoch of the galaxy catalogue, over the footprint padded by the largest radius
    * - Galaxies
-     - RA, Dec
-     - the final selection, but **not** masked around the stars, or the profiles are flat by construction
+     - RA, Dec, and an optional weight
+     - the final selection
    * - Randoms
      - RA, Dec
-     - the same footprint and the same cuts as the galaxies; at least as dense as the galaxies (see below)
+     - the footprint and the cuts of the galaxies, at least as dense as the galaxies
 
-The Gaia DR4 bright-star catalogue (``~/data/GAIA/DR4/gaia_dr4_bright_G16.0.fits``) carries the positions at the epochs of Legacy Surveys DR11, Euclid DR1 and Rubin DP2 as ``RA_<EPOCH>`` and ``DEC_<EPOCH>``.
-At G = 16 the radius is about 10 arcsec, so a proper motion of 100 mas yr⁻¹ over ten years already shifts a star by a tenth of its circle.
+The Gaia DR4 bright-star catalogue (``gaia_dr4_bright_G16.0.fits``) carries the positions at the epochs of Legacy Surveys DR11, Euclid DR1 and Rubin DP2 as ``RA_<EPOCH>`` and ``DEC_<EPOCH>``.
+At :math:`G = 16` the radius is about 10 arcsec.
+A proper motion of 100 mas yr⁻¹ over ten years shifts a star by a tenth of that.
+
+A galaxy catalogue unmasked around the stars gives the full radius.
+A catalogue already masked, for instance with MASKBITS, gives the contamination left beyond its mask.
+Its randoms must carry the same mask.
 
 The density of the randoms sets the noise of the profiles as much as that of the galaxies.
-With 2 500 randoms per deg² (one Legacy Surveys random file), the ring around the brightest stars is detected at only 2.5–3σ per annulus; use several random files, up to the galaxy density or more.
+One Legacy Surveys random file holds 2 500 randoms per deg².
+With it, the ring around the brightest stars reaches only 2.5–3σ per annulus.
+Several random files, up to the galaxy density or more, remove this limit.
 
-Running the driver on the Legacy Surveys sweeps
------------------------------------------------
+Legacy Surveys sweeps
+---------------------
 
 ``scripts/masks/fit_star_mask_radii.py`` measures the radii, fits the relation and writes the mask for one region of sweeps:
 
@@ -70,79 +80,109 @@ Running the driver on the Legacy Surveys sweeps
        --randoms ~/data/legacysurvey/dr11/south/randoms/randoms-south-1-0.fits \
        --out-dir ~/data/sys_mapping_masks/ls_dr11_south_test
 
-It selects the sweep objects with ``TYPE`` not ``PSF`` or ``DUP``, dereddened :math:`r < 23` (``--r-mag-max``) and at least one observation in each of :math:`g`, :math:`r` and :math:`z`, with no cut on ``MASKBITS``; the randoms get the same cuts.
+It keeps the sweep objects with ``TYPE`` other than ``PSF`` or ``DUP``, dereddened :math:`r < 23` (``--r-mag-max``) and one observation or more in :math:`g`, :math:`r` and :math:`z`.
+It applies no cut on ``MASKBITS``.
+The randoms get the same cuts.
 The region is the bounding box of the galaxies, or ``--box RA_MIN RA_MAX DEC_MIN DEC_MAX``.
 On three sweeps (74 deg², 1.7 million galaxies, 184 000 randoms, 24 000 stars) it runs in 70 s on a laptop.
-For a catalogue that is not a set of sweeps, call the functions of :mod:`sys_mapping.masks` directly, as the notebook does.
-
-The options worth changing are:
 
 .. list-table::
    :header-rows: 1
-   :widths: 25 20 55
+   :widths: 27 20 53
 
    * - Option
      - Default
      - Change it when
    * - ``--mag-edges``
      - 4 8 9 … 16
-     - a bin holds fewer than about 50 stars (widen it), or the brightest stars of a bin keep an excess after masking (narrow it)
+     - a bin holds fewer than about 50 stars (widen it), or its brightest stars keep an excess after masking (narrow it)
    * - ``--r-max``
      - 1800 arcsec
-     - a criterion flags a bin: its radius reached the outer edge
+     - a criterion flags a bin, its radius having reached the outer edge
    * - ``--methods``, ``--fit-method``
-     - all three; ``threshold``
-     - you prefer another criterion for the mask; :doc:`masks` compares them
+     - three criteria, ``threshold``
+     - another criterion suits the analysis better
    * - ``--eps``, ``--eps-over``, ``--eps-under``, ``--nsigma``
-     - 0.10; 0.05, 0.15; 3
-     - the clustering analysis tolerates a smaller or larger residual
+     - 0.10, 0.05, 0.15, 3
+     - the analysis tolerates a smaller or larger residual
    * - ``--fit-form``
      - ``loglinear``
-     - the radii do not follow a straight line in :math:`\log R` (``broken``, ``nodes``)
+     - the radii follow two slopes (``broken``) or no line (``nodes``)
    * - ``--r-floor``
      - 0
      - the faint stars need a minimum radius, e.g. the seeing
    * - ``--normalisation``
      - ``global``
-     - the stars sit where the mean density differs from the region's (``outer``)
+     - the stars sit where the mean density differs from that of the region (``outer``)
    * - ``--nside``, ``--nside-sub``
      - 1024, 16384
-     - your maps use another N_side; ``--nside-sub`` must resolve the smallest radius (13 arcsec at 16384)
+     - the maps use another N_side; ``--nside-sub`` resolves the smallest radius (13 arcsec at 16384)
    * - ``--epoch``, ``--mag-col``
      - ``LSDR11``, ``phot_g_mean_mag``
      - the galaxies come from Euclid DR1 (``EUCLIDDR1``) or Rubin DP2 (``DP2``)
-
-What it writes
---------------
 
 .. list-table::
    :header-rows: 1
    :widths: 32 68
 
-   * - File
+   * - Output
      - Content
    * - ``star_mask.fits``
-     - one row per circle: ``RA``, ``DEC``, ``RADIUS_ARCSEC``, ``MAG``; the relation in the header; read it with :meth:`CircularMask.read <sys_mapping.masks.CircularMask.read>`
+     - ``RA``, ``DEC``, ``RADIUS_ARCSEC`` and ``MAG`` per circle, the relation in the header
    * - ``relation.json``
      - the fitted relation, for :meth:`RadiusRelation.from_dict <sys_mapping.masks.RadiusRelation.from_dict>`
    * - ``radii.csv``
-     - one row per magnitude bin: the radius, its jackknife error and its flag under each criterion
+     - per magnitude bin, the radius, its jackknife error and its flag under each criterion
    * - ``profiles.fits``
-     - one extension per bin: the annuli, :math:`DD`, :math:`DR`, :math:`\delta` and its error
+     - per bin, the annuli, :math:`DD`, :math:`DR`, :math:`\delta` and its error
    * - ``galaxies_veto.fits``, ``randoms_veto.fits``
      - ``RA``, ``DEC``, ``MASKBITS`` and ``STAR_MASK`` (True inside a circle) of the selected objects
    * - ``mask_fraction_NSIDE_1024.fits``
      - unmasked fraction of each pixel, RING, equatorial
    * - ``summary.json``
-     - area of the region, masked fractions of the galaxies and randoms, and those of the Legacy Surveys MEDIUM and BRIGHT bits
-   * - ``fig_profiles.png``, ``fig_radius_mag.png``, ``fig_area.png``, ``fig_profiles_masked.png``
-     - the checks below
+     - area, masked fractions of the galaxies and randoms, and those of the MEDIUM and BRIGHT bits
+   * - ``fig_*.png``
+     - the four checks below
 
-Applying the mask to your catalogue
------------------------------------
+Ready-made samples, stars split in colour
+-----------------------------------------
 
-The veto files cover only the objects the driver selected.
-To mask any other catalogue, or the full one, read the mask and test the positions:
+``scripts/masks/fit_star_mask_by_colour.py`` reads a sample as two FITS tables, ``<id>_DATA.fits`` and ``<id>_RAND.fits``, with ``RA`` and ``DEC``.
+It weights the galaxies by ``WEIGHT_SYS`` when present.
+It works on the whole footprint of the randoms.
+It splits the stars in the G and BP − RP classes of the star catalogues (see :ref:`masks-colour`).
+Each star takes the radius of its cell in G and colour under ``threshold_significant``, zero where no annulus violates (``--mask-from bins``).
+With ``--mask-from fit``, it takes the fitted relation of its class, with one slope shared by the classes (``--fit-classes shared-slope``) or one fit per class.
+A cell with fewer than ``--min-src`` stars (100) takes the largest radius of the other classes in the same G bin.
+
+.. code-block:: bash
+
+   python scripts/masks/fit_star_mask_by_colour.py \
+       --data  $TIER/samples/gal/LS11_RED_10.80_Mstar_11.75_0.20_z_0.30_N_1239630_DATA.fits \
+       --randoms $TIER/samples/gal/LS11_RED_10.80_Mstar_11.75_0.20_z_0.30_N_1239630_RAND.fits \
+       --stars gaia_dr4_bright_G16.0.fits --out-dir masks/LS11_RED_10.80_0.20_0.30
+
+It writes ``star_mask.fits``, ``radii.csv``, ``profiles.fits`` and ``relation.json`` as above.
+``data_veto.fits`` and ``randoms_veto.fits`` hold ``STAR_MASK``, row by row with the input tables.
+``summary.json`` lists every cell with its radius.
+``scripts/masks/compare_colour_masks.py --dirs RED=… BLUE=… ALL=…`` sets the cells of several samples side by side.
+
+At CC-IN2P3, ``scripts/masks/job.sh`` runs a driver as a Slurm job.
+It reads the paths from ``scripts/masks/cc_env.sh``, made from ``cc_env.sh.example``.
+``--sample <id>`` expands to the data, randoms, stars and output directory of one sample:
+
+.. code-block:: bash
+
+   sbatch -t 12:00:00 -c 1 --mem 48G -J masks_red scripts/masks/job.sh fit_star_mask_by_colour.py \
+       --sample LS11_RED_10.80_Mstar_11.75_0.20_z_0.30_N_1239630
+
+The drivers load ``masks.py`` from its file when the package import fails, so an environment without jax runs them.
+
+Applying the mask to a catalogue
+--------------------------------
+
+The veto files cover the objects the driver read.
+For any other catalogue, read the mask and test the positions:
 
 .. code-block:: python
 
@@ -154,8 +194,8 @@ To mask any other catalogue, or the full one, read the mask and test the positio
    cat["STAR_MASK"] = mask.veto(cat["RA"], cat["DEC"])
    cat[~cat["STAR_MASK"]].write("my_catalogue_masked.fits")
 
-The randoms get the same flag, so that the clustering estimators see the same footprint.
-For a star catalogue that extends beyond the region of the fit, apply the relation to it:
+The randoms get the same flag, so that the clustering estimators see one footprint.
+For stars beyond the region of the fit, apply the relation to them:
 
 .. code-block:: python
 
@@ -166,27 +206,34 @@ For a star catalogue that extends beyond the region of the fit, apply the relati
    mask = CircularMask.from_catalogue(stars["RA_LSDR11"], stars["DEC_LSDR11"],
                                       stars["phot_g_mean_mag"], rel, mag_max=16)
 
-:meth:`CircularMask.union <sys_mapping.masks.CircularMask.union>` adds circles around other sources (large galaxies, clusters), and :meth:`CircularMask.healpix_fraction <sys_mapping.masks.CircularMask.healpix_fraction>` makes the map for any N_side; :meth:`~sys_mapping.masks.CircularMask.veto` processes the circles in chunks to bound the memory.
+:meth:`CircularMask.union <sys_mapping.masks.CircularMask.union>` adds circles around other sources, such as large galaxies or clusters.
+:meth:`CircularMask.healpix_fraction <sys_mapping.masks.CircularMask.healpix_fraction>` makes the map at any N_side.
+:meth:`CircularMask.to_mangle <sys_mapping.masks.CircularMask.to_mangle>` writes a mangle polygon file for ``pymangle`` or the mangle binaries.
+:meth:`~sys_mapping.masks.CircularMask.veto` processes the circles in chunks to bound the memory.
 
-Checking the result
--------------------
+Checks
+------
 
-Four checks tell whether the mask is right, each in one of the figures:
+Four checks tell whether the mask is right:
 
-#. ``fig_profiles.png``: every bin shows a dip or an excess near the star, then :math:`\delta = 0`, and the three radii sit where it returns to zero.
-   A flagged bin, a radius at the outer edge, or a profile that never returns to zero means ``--r-max`` is too small or the galaxies were already masked.
+#. ``fig_profiles.png``: each bin shows a dip or an excess near the star, then :math:`\delta = 0`, and the radii sit where it returns to zero.
+   A flagged bin, or a profile that never returns to zero, calls for a larger ``--r-max`` or for galaxies unmasked around the stars.
 #. ``fig_radius_mag.png``: the radii fall with magnitude, and the fit follows them.
-   A bin far from the line usually holds few stars; widen it or rely on the jackknife errors.
+   A bin far from the line usually holds few stars and needs widening.
 #. ``fig_profiles_masked.png``: after masking, :math:`\delta` is zero outside the circles.
-   An excess just outside the edge means the radius of the bin is too small for its brightest stars: narrow the bin, or set ``--r-floor``.
+   An excess just outside the edge means the radius of the bin is too small for its brightest stars.
+   Narrower bins or ``--r-floor`` remove it.
 #. ``summary.json``: the masked fractions of the galaxies and the randoms are close.
    A smaller fraction of galaxies than of randoms means the mask removes more empty core than spurious ring.
 
-On the DR11 south test region, the mask removes 4.15 per cent of the randoms and 4.13 per cent of the galaxies, against 3.70 per cent for the Legacy Surveys MEDIUM bit, and the profiles after masking are within :math:`|\delta| < 0.05` beyond the second annulus outside the mask; :doc:`masks` shows the figures.
+On the DR11 south region, the mask removes 4.15% of the randoms and 4.13% of the galaxies, against 3.70% for the MEDIUM bit.
+After masking, :math:`|\delta| < 0.05` beyond the second annulus outside the mask.
 
-How much area each magnitude costs
-----------------------------------
+Area per magnitude
+------------------
 
 ``fig_area.png`` and :meth:`~sys_mapping.masks.CircularMask.area_vs_mag_max` give the masked area as a function of the faintest masked star, counting overlaps once.
-On the DR11 test region, the stars with :math:`G < 12` mask 2.0 deg² of 74 deg², and those with :math:`12 \le G < 16` add 1.2 deg².
-Stars fainter than :math:`G = 16` are not in the default Gaia catalogue; whether they need masking is read off the profile of the 15–16 bin.
+On the DR11 region, the stars with :math:`G < 12` mask 2.0 of 74 deg².
+Those with :math:`12 \le G < 16` add 1.2 deg².
+The default Gaia catalogue stops at :math:`G = 16`.
+The profile of the 15–16 bin tells whether fainter stars need a mask.
