@@ -31,6 +31,7 @@ The templates are available on Zenodo, `doi:10.5281/zenodo.24600373 <https://doi
    notebooks/05_zenodo_templates
    notebooks/06_star_masks
    notebooks/07_using_star_masks
+   notebooks/08_glass_pipeline
 
 .. toctree::
    :maxdepth: 2

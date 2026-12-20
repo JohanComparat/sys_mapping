@@ -4,6 +4,8 @@
 
 ### Documentation
 
+- The notebook `08_glass_pipeline` runs the pipeline end to end: a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps of the template maps 1.5.0, the fit of the combined model with `MCMC-comb`, the decontaminated map, and the angular correlation function clean, contaminated and decontaminated.
+- Every notebook gives the `pip install` line of version 1.5.0, and the notebook `05_zenodo_templates` reads the template maps 1.5.0 with the Gaia DR4 star density.
 - The page "Masks around foreground sources" gives the residuals left beyond the Legacy Surveys mask around Gaia DR4 stars in the LS11 RED, BLUE and ALL samples: consistent with zero, except a deficit of red galaxies and an excess of blue ones out to 9 arcmin around the stars with G < 8 and BP − RP > 1.1.
 
 ## [1.5.0] — 2026-12-20
