@@ -37,9 +37,9 @@ Joint inference of multiplicative and additive systematics in galaxy clustering,
 | ElasticNet | Additive | ℓ₁+ℓ₂-regularised regression, cross-validated | [Weaverdyck & Huterer 2021](https://arxiv.org/abs/2007.14499) |
 | MCMC-add | Additive | Exact Normal–Inverse-Gamma posterior | [Berlfein et al. 2024](https://arxiv.org/abs/2401.12293) |
 | MCMC-comb | Combined | BlackJAX NUTS with a dense mass matrix | [Berlfein et al. 2024](https://arxiv.org/abs/2401.12293) |
-| ISD-1 ⚠️ | Selection weight | Iterative Systematics Decontamination: marginal binned fits, one template at a time, linear | [Rodríguez-Monroy et al. 2025](https://arxiv.org/abs/2509.07943) |
-| ISD-3 ⚠️ | Selection weight | The same with a cubic marginal fit in one template's value | [Rodríguez-Monroy et al. 2025](https://arxiv.org/abs/2509.07943); [Weaverdyck et al. 2026](https://arxiv.org/abs/2601.14484) |
-| ISD-&lt;n&gt; ⚠️ | Selection weight | The same with a marginal polynomial of any degree n ≥ 1 (e.g. `"ISD-2"`), to sweep the degree | [Rodríguez-Monroy et al. 2025](https://arxiv.org/abs/2509.07943) |
+| ISD-1 ⚠️ | Selection weight | Iterative Systematics Decontamination: marginal binned fits, one template at a time, linear | [Rodríguez-Monroy et al. 2026](https://arxiv.org/abs/2509.07943) |
+| ISD-3 ⚠️ | Selection weight | The same with a cubic marginal fit in one template's value | [Rodríguez-Monroy et al. 2026](https://arxiv.org/abs/2509.07943); [Weaverdyck et al. 2026](https://arxiv.org/abs/2601.14484) |
+| ISD-&lt;n&gt; ⚠️ | Selection weight | The same with a marginal polynomial of any degree n ≥ 1 (e.g. `"ISD-2"`), to sweep the degree | [Rodríguez-Monroy et al. 2026](https://arxiv.org/abs/2509.07943) |
 
 ⚠️ The ISD methods are work in progress: their interface and results may still change.
 
