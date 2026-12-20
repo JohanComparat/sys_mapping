@@ -228,7 +228,7 @@ kill -0 $(cat logs/ls10_analysis_<timestamp>.pid) && echo running
 ## Installation
 
 ```bash
-pip install "sys-mapping[regression,glass]"     # version 1.4.7 from PyPI
+pip install "sys-mapping[regression,glass]"     # version 1.5.0 from PyPI
 ```
 
 `regression` adds scikit-learn for ElasticNet, and `glass` adds GLASS for every calibrated null.
