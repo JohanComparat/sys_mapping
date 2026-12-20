@@ -5,12 +5,12 @@
 [![Tests](https://github.com/JohanComparat/sys_mapping/actions/workflows/tests.yml/badge.svg)](https://github.com/JohanComparat/sys_mapping/actions/workflows/tests.yml)
 [![codecov](https://codecov.io/gh/JohanComparat/sys_mapping/branch/main/graph/badge.svg)](https://codecov.io/gh/JohanComparat/sys_mapping)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24599182.svg)](https://doi.org/10.5281/zenodo.24599182)
-[![Templates DOI](https://img.shields.io/badge/templates-10.5281%2Fzenodo.24600374-blue)](https://doi.org/10.5281/zenodo.24600374)
+[![Templates DOI](https://img.shields.io/badge/templates-10.5281%2Fzenodo.24600373-blue)](https://doi.org/10.5281/zenodo.24600373)
 
 `sys_mapping` takes a galaxy overdensity map and templates (HEALPix maps of the observing conditions, extinction, stellar density, ...), and returns per-galaxy weights and the angular correlation function corrected with the full cross-template matrix.
 It pre-selects templates, fits the contamination with six methods, and calibrates every detection statistic of potential contamination against GLASS realisations of the galaxy field.
 
-The templates are available on Zenodo, [doi:10.5281/zenodo.24600374](https://doi.org/10.5281/zenodo.24600374): Galactic dust (SFD, Planck), the cosmic infrared background (Planck GNILC, DIRBE), neutral hydrogen (HI4PI, LAB), Gaia DR2 star counts, and the observing conditions of the Legacy Surveys DR10 and DR11 south, as HEALPix maps in equatorial coordinates.
+The templates are available on Zenodo, [doi:10.5281/zenodo.24600373](https://doi.org/10.5281/zenodo.24600373): Galactic dust (SFD, Planck), the cosmic infrared background (Planck GNILC, DIRBE), neutral hydrogen (HI4PI, LAB), Gaia DR4 star densities in bins of G and BP − RP (Gaia DR2 star counts up to version 1.4.6), and the observing conditions of the Legacy Surveys DR10 and DR11 south, as HEALPix maps in equatorial coordinates.
 [scripts/zenodo/make_package.py](scripts/zenodo/make_package.py) rebuilds that record from the original files.
 
 Joint inference of multiplicative and additive systematics in galaxy clustering, after
@@ -65,7 +65,7 @@ The Wilks χ² p-value assumes independent pixels, which the clustered field vio
 ## Pipeline
 
 ```
-Template maps (LS10, Gaia, dust, ...)  Zenodo doi:10.5281/zenodo.24600374, scripts/zenodo/
+Template maps (LS10, Gaia, dust, ...)  Zenodo doi:10.5281/zenodo.24600373, scripts/zenodo/
         │
         ▼
 Galaxy and random catalogues ─► pixelise, overdensity, resolution by occupancy
@@ -151,6 +151,22 @@ Batch weights for every `*_DATA.fits` / `*_RAND.fits` pair: OLS, MCMC-add and MC
 python scripts/compute_sys_weights.py --catalog-dir /path/to/BGS_VLIM_Mstar --nside 64
 python scripts/compute_sys_weights.py --sample LS10_VLIM_ANY_10.5_Mstar_12.0_0.05_z_0.26_N_3263228
 ```
+
+### `scripts/masks/fit_star_mask_radii.py`
+
+Masking radii around stars from the galaxies themselves: stacked density profiles in bins of Gaia G, three radius criteria, a fit of R(G), and the circular mask applied to galaxies and randoms.
+The default star catalogue is the Gaia DR4 G < 16 catalogue of `scripts/stars_gaia_dr4`, with positions at the epoch given by `--epoch` (default `LSDR11`).
+
+```bash
+python scripts/masks/fit_star_mask_radii.py \
+    --galaxies '~/data/legacysurvey/dr11/south/sweep/11.0/sweep-*.fits' \
+    --randoms ~/data/legacysurvey/dr11/south/randoms/randoms-south-1-0.fits \
+    --out-dir ~/data/sys_mapping_masks/ls_dr11_south_test
+```
+
+`scripts/masks/fit_star_mask_by_colour.py` does the same on a ready-made sample (DATA and RAND tables), with the stars split in Gaia BP − RP, and `scripts/masks/job.sh` runs it as a Slurm job.
+`scripts/masks/compare_mask_tools.py` compares the masks with pymangle and healsparse.
+The method is on the [masks page](https://sys-mapping.readthedocs.io/en/latest/masks.html), and how to run the drivers and apply their outputs on [Star masks in practice](https://sys-mapping.readthedocs.io/en/latest/masks_usage.html).
 
 ### Validation and characterisation scripts
 
@@ -269,12 +285,14 @@ make -C docs strict       # docs/_build/html/index.html; every warning is an err
 make -C docs notebooks    # execute the tutorial notebooks in place
 ```
 
-Five tutorial notebooks run the pipeline on synthetic mocks and on the public template maps:
+Seven tutorial notebooks run the pipeline on synthetic mocks and on the public template maps:
 [quickstart](docs/notebooks/01_quickstart.ipynb),
 [catalogues to weights](docs/notebooks/02_catalogues_to_weights.ipynb),
 [calibrated statistics](docs/notebooks/03_calibrated_statistics.ipynb),
-[non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb) and
-[Zenodo templates](docs/notebooks/05_zenodo_templates.ipynb).
+[non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb),
+[Zenodo templates](docs/notebooks/05_zenodo_templates.ipynb),
+[star masks](docs/notebooks/06_star_masks.ipynb) and
+[using star masks](docs/notebooks/07_using_star_masks.ipynb).
 Each runs in about a minute on a laptop CPU.
 Read the Docs renders their committed outputs; CI executes them on reduced grids.
 
@@ -302,6 +320,7 @@ The documentation covers the method, the API, validation on mocks, the detectabi
 | `simulation` | `ContaminationConfig`, `LEVELS`, `make_contamination_grid`, `load_uchuu_mock`, `load_systematic_maps`, `apply_footprint_mask`, `inject_systematics`, `run_wtheta_recovery`, `make_response_grid`, `DEFAULT_MAP_NAMES`, `DEFAULT_METHODS`, `save_simulation_catalog`, `load_simulation_catalog` |
 | `power_spectrum` | `measure_pseudo_cl`, `subtract_template_cl`, `harmonic_bias`, `mode_projection_bias` |
 | `utils` | `template_correlation_matrix`, `measure_two_point_function`, `measure_two_point_function_corrfunc`, `measure_cross_two_point_function`, `measure_kk_correlation_treecorr`, `measure_kk_correlation_corrfunc`, `measure_kk_covariance_treecorr`, `compute_covariance_matrix`, `compute_amplitude_bias` |
+| `masks` | `stacked_radial_profile`, `radial_profiles_by_magnitude`, `RadialProfile`, `radius_threshold`, `radius_asymmetric`, `radius_significance`, `radius_threshold_significant`, `RADIUS_METHODS`, `choose_radii`, `fit_radius_magnitude`, `RadiusRelation`, `REFERENCE_RELATIONS`, `CircularMask`, `radec_to_xyz`, `arcsec_to_chord`, `angular_separation` |
 | `plotting` | `METHOD_COLORS`, `METHOD_LINESTYLES`, `METHOD_MARKERS`, `METHOD_LABELS`, `METHOD_ORDER` |
 
 The symbols above import from `sys_mapping` directly.

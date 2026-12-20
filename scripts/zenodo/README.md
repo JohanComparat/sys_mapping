@@ -1,26 +1,26 @@
 # Code of the template maps on Zenodo
 
-This folder holds the code that made the template maps of [doi:10.5281/zenodo.24600374](https://doi.org/10.5281/zenodo.24600374) (`sys_mapping_templates_v1.4.6`).
+This folder holds the code that made the template maps of [doi:10.5281/zenodo.24600373](https://doi.org/10.5281/zenodo.24600373) (`sys_mapping_templates_v1.5.0`; version 1.4.6 had Gaia DR2 star counts in place of the Gaia DR4 densities).
 `make_package.py` takes the original maps under `~/data` and writes the record: one HEALPix map per file (RING, equatorial, float32), one figure per map and `MANIFEST.csv`.
 
 ```bash
-python scripts/zenodo/make_package.py --out /path/to/package [--src ~/data] [--only SFD,Planck,HI,DIRBE,Gaia,LS_DR10,LS_DR11]
+python scripts/zenodo/make_package.py --out /path/to/package [--src ~/data] [--only SFD,Planck,HI,DIRBE,Gaia,Gaia_DR4,LS_DR10,LS_DR11]
 ```
 
-Without `--out`, it writes to `~/data/zenodo/sys_mapping_templates_v1.4.6`.
+Without `--out`, it writes to `~/data/zenodo/sys_mapping_templates_v1.5.0`.
 
 ## Origin of each folder of the record
 
 | Folder of the record | Made by |
 |---|---|
 | `SFD/`, `Planck/`, `HI/`, `DIRBE/` | `make_package.py`, resampled from the original Galactic maps |
-| `Gaia/`, star counts (N_side 1024) | `make_package.py`, from the Gaia DR2 tables at G < 17 |
+| `Gaia_DR4/`, star densities (N_side 1024) | [../stars_gaia_dr4/06_make_templates.py](../stars_gaia_dr4/06_make_templates.py), per G bin and per G × BP − RP bin, read from `$SRC/stars_gaia_dr4/templates/1024/` |
 | `Gaia/`, summed fluxes (N_side 256) | `build_gaia_maps` in [../archive/build_systematic_maps.py](../archive/build_systematic_maps.py) |
 | `LS_DR10/` | `build_ls10_maps` in [../archive/build_systematic_maps.py](../archive/build_systematic_maps.py) |
 | `LS_DR11/`, all maps but `LS11_PSF_DENS` | `ls_dr11/05_final_footprint.py` |
 | `LS_DR11/LS11_PSF_DENS` (N_side 64) | `ls_dr11/05b_extra_templates.py` |
 
-`make_package.py` reads the Legacy Surveys maps and the summed Gaia fluxes from disc and rewrites them with the header convention of the record.
+`make_package.py` reads the Legacy Surveys maps, the summed Gaia fluxes and the Gaia DR4 densities from disc and rewrites them with the header convention of the record.
 
 ## Legacy Surveys DR11 maps
 

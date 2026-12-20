@@ -1,4 +1,4 @@
-__version__ = "1.4.7"
+__version__ = "1.5.0"
 
 import jax
 
@@ -113,6 +113,24 @@ from .utils import (
     measure_kk_correlation_treecorr,
     measure_kk_covariance_treecorr,
     measure_kk_correlation_corrfunc,
+)
+from .masks import (
+    radec_to_xyz,
+    arcsec_to_chord,
+    angular_separation,
+    RadialProfile,
+    stacked_radial_profile,
+    radial_profiles_by_magnitude,
+    radius_threshold,
+    radius_asymmetric,
+    radius_significance,
+    radius_threshold_significant,
+    RADIUS_METHODS,
+    choose_radii,
+    RadiusRelation,
+    fit_radius_magnitude,
+    REFERENCE_RELATIONS,
+    CircularMask,
 )
 from .plotting import (
     METHOD_COLORS,
@@ -256,6 +274,23 @@ __all__ = [
     "make_mock_catalog",
     "make_mock_suite",
     "MockCatalog",
+    # masks
+    "radec_to_xyz",
+    "arcsec_to_chord",
+    "angular_separation",
+    "RadialProfile",
+    "stacked_radial_profile",
+    "radial_profiles_by_magnitude",
+    "radius_threshold",
+    "radius_asymmetric",
+    "radius_significance",
+    "radius_threshold_significant",
+    "RADIUS_METHODS",
+    "choose_radii",
+    "RadiusRelation",
+    "fit_radius_magnitude",
+    "REFERENCE_RELATIONS",
+    "CircularMask",
     # plotting
     "METHOD_COLORS",
     "METHOD_LINESTYLES",
