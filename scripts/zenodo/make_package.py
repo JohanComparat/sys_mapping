@@ -6,18 +6,18 @@ hp.UNSEEN outside the coverage. Third-party maps are resampled from their native
 from the Legacy Surveys randoms and the Gaia tables are rewritten with the same header convention.
 Writes the maps per survey, one PNG per map in figures/, and MANIFEST.csv, under --out.
 
-    python make_package.py [--src ~/data] [--out ~/data/zenodo/sys_mapping_templates_v1.4.6] [--only SFD,Planck,...]
+    python make_package.py [--src ~/data] [--out ~/data/zenodo/sys_mapping_templates_v1.5.0] [--only SFD,Planck,...]
 
 The Legacy Surveys maps and the summed Gaia fluxes are read, not made, here:
 
   LS_DR10, Gaia summed fluxes   scripts/archive/build_systematic_maps.py (this repository)
+  Gaia_DR4                      scripts/stars_gaia_dr4/06_make_templates.py (this repository)
   LS_DR11                       ls_dr11/05_final_footprint.py and ls_dr11/05b_extra_templates.py (copies,
                                 see README.md in this folder)
 """
 
 import argparse
 import csv
-import glob
 import hashlib
 from pathlib import Path
 
@@ -32,7 +32,7 @@ from astropy.io import fits
 from astropy.wcs import WCS
 from scipy.ndimage import map_coordinates
 
-PACKAGE = "sys_mapping_templates_v1.4.6"
+PACKAGE = "sys_mapping_templates_v1.5.0"
 OUT = Path.home() / "data" / "zenodo" / PACKAGE      # overridden by --out
 UNSEEN = hp.UNSEEN
 NSIDE_EXT = 1024           # output N_side of the third-party maps with arcmin resolution
@@ -47,6 +47,7 @@ URL = {
     "LAB": "https://lambda.gsfc.nasa.gov/product/foreground/fg_HI_get.html",
     "DIRBE": "https://lambda.gsfc.nasa.gov/product/cobe/dirbe_products.html",
     "GAIA": "https://gea.esac.esa.int/archive/",
+    "GAIA_DR4": "https://www.cosmos.esa.int/web/gaia/data-release-4",
     "LS10": "https://www.legacysurvey.org/dr10/",
     "LS11": "https://www.legacysurvey.org/dr11/",
 }
@@ -185,36 +186,49 @@ def do_dirbe(src):
               URL["DIRBE"], 128, log=True)
 
 
-GAIA_BINS = {"BRIGHT": (-10, 10), "MEDIUM": (10, 14), "FAINT": (14, 17)}
-
-
 def do_gaia(src):
-    nside = 1024
-    npix = hp.nside2npix(nside)
-    counts = {k: np.zeros(npix) for k in GAIA_BINS}
-    files = sorted(glob.glob(str(src / "gaia_cat" / "table_*_g_*.fits")))
-    assert len(files) == 13, files
-    for f in files:
-        lo, hi = (int(x) for x in Path(f).stem.replace("table_", "").split("_g_"))
-        key = next(k for k, (a, c) in GAIA_BINS.items() if lo >= a and hi <= c)
-        with fits.open(f, memmap=True) as h:
-            d = h[1].data
-            n = len(d)
-            for i in range(0, n, 20_000_000):
-                ra = np.asarray(d["ra"][i:i + 20_000_000], np.float64)
-                dec = np.asarray(d["dec"][i:i + 20_000_000], np.float64)
-                counts[key] += np.bincount(hp.ang2pix(nside, ra, dec, lonlat=True), minlength=npix)
-        print(f"  {Path(f).name}: {n:,} stars -> {key}")
-    area = hp.nside2pixarea(nside, degrees=True)
-    for k, (a, c) in GAIA_BINS.items():
-        write("Gaia", f"GAIA_DR2_NSTAR_{k}", counts[k], "per pixel",
-              f"Gaia DR2 sources per pixel, {a if a > -10 else ''}{'<=' if a > -10 else ''}G<{c} (pixel {area*3600:.2f} arcmin2)",
-              "Gaia DR2 gaia_source, G < 17", URL["GAIA"], nside, log=True)
+    """Summed Gaia DR2 fluxes (N_side 256); the star densities are those of Gaia DR4 (do_gaia_dr4)."""
     for q in ("g", "bp", "rp"):
         f = src / "legacysurvey" / "dr10" / "systematics" / "0256" / f"GAIA_phot_{q}_mean_flux_NSIDE_00256.fits"
         write("Gaia", f"GAIA_DR2_SUM_PHOT_{q.upper()}_MEAN_FLUX", hp.read_map(f, dtype=np.float64), "e-/s",
               f"sum over Gaia DR2 sources (G<17) of phot_{q}_mean_flux", "Gaia DR2 gaia_source, G < 17",
               URL["GAIA"], 256, log=True)
+
+
+def gaia_dr4_label(stem):
+    """'STARS_G16.0_18.0_BPRP0.7_1.1' -> ('GAIA_DR4_STARS_G16.0_18.0_BPRP0.7_1.1', '16.0<=G<18.0, 0.7<=BP-RP<1.1')."""
+    parts = stem.split("_")
+    g_lo, g_hi = parts[1][1:], parts[2]
+    text = f"G<{g_hi}" if g_lo == "MIN" else f"{g_lo}<=G<{g_hi}"
+    if len(parts) > 3:
+        c_lo, c_hi = parts[3][4:], parts[4] if len(parts) > 4 else ""
+        if c_lo == "NAN":
+            text += ", no BP-RP"
+        elif c_lo == "MIN":
+            text += f", BP-RP<{c_hi}"
+        elif c_hi == "MAX":
+            text += f", BP-RP>={c_lo}"
+        else:
+            text += f", {c_lo}<=BP-RP<{c_hi}"
+    return "GAIA_DR4_" + stem.replace("GMIN", "Gmin").replace("BPRPMIN", "BPRPmin").replace("MAX", "max").replace("NAN", "nan"), text
+
+
+def do_gaia_dr4(src):
+    """Gaia DR4 star densities per G and G x BP-RP bin, at N_side 1024, from scripts/stars_gaia_dr4."""
+    nside = 1024
+    d = src / "stars_gaia_dr4" / "templates" / f"{nside:04d}"
+    frac = hp.read_map(d / f"FOOTPRINT_FRAC_NSIDE_{nside:04d}.fits", dtype=np.float64)
+    write("Gaia_DR4", "GAIA_DR4_FOOTPRINT_FRAC", frac, "",
+          "fraction of the pixel in the Legacy Surveys DR11 footprint (randoms), |b|>20, LMC masked",
+          "Legacy Surveys DR11 randoms, 4 files per region", URL["LS11"], nside)
+    files = sorted(d.glob(f"STARS_*_NSIDE_{nside:04d}.fits")) + sorted((d / "catalogues_colour").glob(f"STARS_*_NSIDE_{nside:04d}.fits"))
+    files = [f for f in files if "_COUNT_" not in f.name]
+    assert any("BPRP" in f.name for f in files) and any("BPRP" not in f.name for f in files), d
+    for f in files:
+        name, text = gaia_dr4_label(f.name.replace(f"_NSIDE_{nside:04d}.fits", ""))
+        write("Gaia_DR4", name, hp.read_map(f, dtype=np.float64), "deg-2",
+              f"Gaia DR4 stars per deg2, {text}, below G95",
+              "Gaia DR4 gaia_source x LS DR11 sweeps", URL["GAIA_DR4"], nside, log=True)
 
 
 LS10_Q = {"EBV": ("mag", "mean E(B-V) (SFD) of the DR10 south randoms"),
@@ -254,12 +268,15 @@ def do_ls11(src):
           URL["LS11"], 64)
 
 
+ALL = ["SFD", "Planck", "HI", "DIRBE", "Gaia", "Gaia_DR4", "LS_DR10", "LS_DR11"]
+
+
 def main():
     global OUT
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=str(Path.home() / "data"), help="root of the source maps")
     ap.add_argument("--out", default=str(OUT), help="directory of the package")
-    ap.add_argument("--only", default="SFD,Planck,HI,DIRBE,Gaia,LS_DR10,LS_DR11")
+    ap.add_argument("--only", default=",".join(ALL))
     a = ap.parse_args()
     OUT = Path(a.out).expanduser()
     src = Path(a.src).expanduser()
@@ -272,7 +289,8 @@ def main():
     if "LS_DR10" in only: do_ls10(src)
     if "LS_DR11" in only: do_ls11(src)
     if "Gaia" in only: do_gaia(src)
-    path = OUT / f"MANIFEST_{'_'.join(only)}.csv" if len(only) < 7 else OUT / "MANIFEST.csv"
+    if "Gaia_DR4" in only: do_gaia_dr4(src)
+    path = OUT / f"MANIFEST_{'_'.join(only)}.csv" if set(only) != set(ALL) else OUT / "MANIFEST.csv"
     with open(path, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(MANIFEST[0]))
         w.writeheader()

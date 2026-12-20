@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.5.0] — 2026-12-20
+
+This release adds circular masks around foreground sources, with radii measured from the galaxies, and the Gaia DR4 star catalogues and templates.
 
 ### Added
 
@@ -17,9 +19,14 @@
   `compare_colour_masks.py` compares the masks of several samples, and `job.sh` runs a driver as a Slurm job.
 - `scripts/masks/compare_mask_tools.py` compares the veto, area and run time of `CircularMask` with pymangle and healsparse.
 - `scripts/masks/ads_mask_literature.py` checks the cited references and searches the literature on masks with the NASA ADS API.
-- `scripts/zenodo/make_package.py`, the script that builds the template maps on Zenodo (doi:10.5281/zenodo.24600374) from the original files. It is the script distributed in the record, with an `--out` option for the output directory (default `~/data/zenodo/sys_mapping_templates_v1.4.6`).
+- `scripts/stars_gaia_dr4/`, star catalogues from Gaia DR4 matched to the Legacy Surveys DR11 sweeps (south and north), below the 95 per cent completeness limit of Gaia, in bins of G and of G × BP − RP; star-density templates at N_side 1024 (|b| > 20°, LMC masked); an all-sky catalogue of the stars brighter than G = 16 and a catalogue of every Gaia source with G < 21.5 at |b| > 20°, both with the positions at the epochs of LS DR11, Euclid DR1 and Rubin DP2, to mask and remove stars.
+- `scripts/zenodo/make_package.py`, the script that builds the template maps on Zenodo (doi:10.5281/zenodo.24600374) from the original files. It is the script distributed in the record, with an `--out` option for the output directory (default `~/data/zenodo/sys_mapping_templates_v1.5.0`).
 - `scripts/zenodo/ls_dr11/`, the scripts, modules and configuration of ls11-rmagGAL (commit `749d9ed`) and make-sample-ls11 (commit `8132765`) that made the Legacy Surveys DR11 maps of that record. The folder runs on its own from the DR11 randoms, the Gaia star-count maps and the summary table of the objects. `scripts/zenodo/README.md` gives the origin of each folder of the record, the input data and the steps.
 - `LikelihoodRatioResult`, `MockCatalogDict` and `make_response_grid` import from `sys_mapping` directly.
+
+### Changed
+
+- Version 1.5.0 of the template maps (`make_package.py`) replaces the Gaia DR2 star counts at G < 17 (`GAIA_DR2_NSTAR_*`) with the Gaia DR4 star densities of `scripts/stars_gaia_dr4/` (folder `Gaia_DR4/`, `GAIA_DR4_STARS_*` and `GAIA_DR4_FOOTPRINT_FRAC`). The summed Gaia DR2 fluxes stay.
 
 ### Fixed
 
@@ -30,18 +37,19 @@
 - The page "Masks around foreground sources" and the notebook `06_star_masks`, with the references checked against NASA ADS and the comparison with mangle.
 - The page "Star masks in practice" (inputs, driver options, outputs, how to apply and check a mask) and the notebook `07_using_star_masks`, which goes from FITS files to a veto column and a HEALPix map.
 - A "Masks around foreground sources" section in the bibliography, with ADS and arXiv links.
-
-### Fixed (documentation)
-
-- The bibliography entry of Ross et al. (2011) names its first author, A. J. Ross, and its pages, MNRAS 417, 1350.
 - Five tutorial notebooks under `docs/notebooks/`: the quickstart on one mock, from catalogues to per-galaxy weights, calibrated statistics, non-linear responses and ISD, and the survey templates from Zenodo.
   Their outputs are committed and Read the Docs renders them without executing them; `docs/tools/run_notebooks.py` executes them in place, and a CI job executes them on reduced grids (`SYS_MAPPING_FAST=1`).
+- The quickstart page gives the methods, the smallest call and the list of tutorials; its worked example moved to the first notebook.
 - The quickstart page gives the methods, the smallest call and the list of tutorials; its worked example moved to the first notebook.
 - The documentation builds with `myst-nb` and with every Sphinx warning an error (`make -C docs strict`), in a new CI job; the `docs` extra installs what it needs.
 - The LS10 pages name the Gaia release of their templates, DR2, as the headers of the maps do, and the pipeline page says how to use the template maps on Zenodo with `--template-dir`.
 - Every page written by a script opens with a comment naming the script.
 - The README gives the PyPI install, the complete table of exported symbols and every documentation generator; the testing page gives the current counts and the coverage floor of 96%.
 - Docstrings: `run_decontamination` documents `ISD-<n>`, the ISD keywords and the diagnostics it returns; `draw_null_overdensity`, `generate_glass_null_overdensity`, `sanitise_cl`, `build_logdensity` and `load_simulation_catalog` have a Parameters section, and `isd_template_significance` documents `binning`, whose default differs from that of `run_decontamination`.
+
+### Fixed (documentation)
+
+- The bibliography entry of Ross et al. (2011) names its first author, A. J. Ross, and its pages, MNRAS 417, 1350.
 
 ## [1.4.7] — 2026-11-27
 
