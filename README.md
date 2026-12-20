@@ -285,16 +285,18 @@ make -C docs strict       # docs/_build/html/index.html; every warning is an err
 make -C docs notebooks    # execute the tutorial notebooks in place
 ```
 
-Eight tutorial notebooks run the pipeline on synthetic mocks and on the public template maps:
-[quickstart](docs/notebooks/01_quickstart.ipynb),
-[catalogues to weights](docs/notebooks/02_catalogues_to_weights.ipynb),
+Ten tutorial notebooks form one course, from a single template on a mock to real galaxy and cluster catalogues:
+[contamination basics](docs/notebooks/01_contamination_basics.ipynb),
+[fitting methods](docs/notebooks/02_fitting_methods.ipynb),
 [calibrated statistics](docs/notebooks/03_calibrated_statistics.ipynb),
 [non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb),
-[Zenodo templates](docs/notebooks/05_zenodo_templates.ipynb),
-[star masks](docs/notebooks/06_star_masks.ipynb),
-[using star masks](docs/notebooks/07_using_star_masks.ipynb) and
-[the pipeline on a GLASS mock](docs/notebooks/08_glass_pipeline.ipynb).
-Each runs in about a minute on a laptop CPU.
+[survey templates](docs/notebooks/05_survey_templates.ipynb),
+[the pipeline on a GLASS mock](docs/notebooks/06_glass_pipeline.ipynb),
+[LS10 bright galaxies](docs/notebooks/07_ls10_bgs_galaxies.ipynb) (Zenodo [doi:10.5281/zenodo.15111974](https://doi.org/10.5281/zenodo.15111974)),
+[DR11 galaxy clusters](docs/notebooks/08_rema_dr11_clusters.ipynb) (Zenodo [doi:10.5281/zenodo.24556115](https://doi.org/10.5281/zenodo.24556115)),
+[star masks](docs/notebooks/09_star_masks.ipynb) and
+[using star masks](docs/notebooks/10_using_star_masks.ipynb).
+Each runs in about a minute on a laptop CPU; notebooks 07 and 08 fall back to a mock when the catalogues are not on disc.
 Read the Docs renders their committed outputs; CI executes them on reduced grids.
 
 The documentation covers the method, the API, validation on mocks, the detectability law, and the LS10 BGS results: nine stellar-mass samples, each at the resolution its occupancy supports, with the same fits at NSIDE 32, 64 and 128 for comparison.

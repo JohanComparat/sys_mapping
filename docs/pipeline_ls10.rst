@@ -20,16 +20,18 @@ on :doc:`methods`, and the results on :doc:`results_ls10`.
 
       --template-dir ~/data/legacysurvey/dr10/systematics/0128
 
-The same eleven quantities are public in the template record on Zenodo,
-`doi:10.5281/zenodo.24600374 <https://doi.org/10.5281/zenodo.24600374>`_: the six maps of
-``LS_DR10/`` at NSIDE 256, and in ``Gaia/`` the star counts ``GAIA_DR2_NSTAR_MEDIUM`` and
-``GAIA_DR2_NSTAR_FAINT`` at NSIDE 1024 and the summed fluxes ``GAIA_DR2_SUM_PHOT_{G,BP,RP}_MEAN_FLUX``
-at NSIDE 256.
-Copy these eleven files into one directory and pass it as ``--template-dir``; the script degrades
-each map to the resolution of the sample.
+The template record on Zenodo,
+`doi:10.5281/zenodo.24600373 <https://doi.org/10.5281/zenodo.24600373>`_, holds nine of these
+quantities in version 1.5.0: the six maps of ``LS_DR10/`` at NSIDE 256, and in ``Gaia/`` the summed
+fluxes ``GAIA_DR2_SUM_PHOT_{G,BP,RP}_MEAN_FLUX`` at NSIDE 256.
+The Gaia DR2 star counts ``GAIA_DR2_NSTAR_MEDIUM`` and ``GAIA_DR2_NSTAR_FAINT`` are in version 1.4.6
+only; version 1.5.0 replaces them by the Gaia DR4 star densities of ``Gaia_DR4/``, in ten bins of
+magnitude at NSIDE 1024.
+Copy the files into one directory and pass it as ``--template-dir``; the script reads every
+``*.fits`` there and degrades each map to the resolution of the sample.
 The files are named ``{NAME}_NSIDE_{nside:04d}.fits``, with one column ``NAME``, so
 :func:`~sys_mapping.maps.load_real_template` also reads them one at a time, as
-:doc:`notebooks/05_zenodo_templates` does.
+:doc:`notebooks/05_survey_templates` and :doc:`notebooks/07_ls10_bgs_galaxies` do.
 
 ----
 

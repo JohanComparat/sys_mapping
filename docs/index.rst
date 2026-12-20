@@ -24,14 +24,16 @@ The templates are available on Zenodo, `doi:10.5281/zenodo.24600373 <https://doi
    :maxdepth: 1
    :caption: Tutorials
 
-   notebooks/01_quickstart
-   notebooks/02_catalogues_to_weights
+   notebooks/01_contamination_basics
+   notebooks/02_fitting_methods
    notebooks/03_calibrated_statistics
    notebooks/04_nonlinear_responses_isd
-   notebooks/05_zenodo_templates
-   notebooks/06_star_masks
-   notebooks/07_using_star_masks
-   notebooks/08_glass_pipeline
+   notebooks/05_survey_templates
+   notebooks/06_glass_pipeline
+   notebooks/07_ls10_bgs_galaxies
+   notebooks/08_rema_dr11_clusters
+   notebooks/09_star_masks
+   notebooks/10_using_star_masks
 
 .. toctree::
    :maxdepth: 2
