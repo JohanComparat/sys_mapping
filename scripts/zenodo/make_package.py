@@ -47,7 +47,7 @@ URL = {
     "LAB": "https://lambda.gsfc.nasa.gov/product/foreground/fg_HI_get.html",
     "DIRBE": "https://lambda.gsfc.nasa.gov/product/cobe/dirbe_products.html",
     "GAIA": "https://gea.esac.esa.int/archive/",
-    "GAIA_DR4": "https://www.cosmos.esa.int/web/gaia/dr4",
+    "GAIA_DR4": "https://www.cosmos.esa.int/web/gaia/data-release-4",
     "LS10": "https://www.legacysurvey.org/dr10/",
     "LS11": "https://www.legacysurvey.org/dr11/",
 }
