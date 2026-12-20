@@ -277,6 +277,65 @@ SYS_MAPPING_ROOT=~/software/sys_mapping python characterisation/run_crossterm_bi
 
 ---
 
+## Tutorial notebooks
+
+Ten notebooks in [`docs/notebooks/`](docs/notebooks/) form one course on decontamination, from one template on a mock to real galaxy and cluster catalogues.
+Read them in order: each builds on the previous ones.
+They are rendered with their outputs in the documentation.
+
+| Notebook | What it teaches | Data | Time |
+|---|---|---|---|
+| [01 contamination basics](docs/notebooks/01_contamination_basics.ipynb) | additive and multiplicative contamination by one template, the least-squares amplitude, weights, under- and over-correction of $w(\theta)$, chance correlation of a clean field with a template | mock | 10 s |
+| [02 fitting methods](docs/notebooks/02_fitting_methods.ipynb) | the six methods and `ISD-2` on three templates, their weights, the two-point correction with its cross-template terms | mock | 20 s |
+| [03 calibrated statistics](docs/notebooks/03_calibrated_statistics.ipynb) | amplitude errors, template significance, residual test and likelihood-ratio test, with and without a null from GLASS realisations; the over-correction bias of $w(\theta)$ | mock | 40 s |
+| [04 non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb) | threshold and saturating responses, the marginal fit of ISD, ISD-1, ISD-3 and OLS weights against the truth | mock | 10 s |
+| [05 survey templates](docs/notebooks/05_survey_templates.ipynb) | the template maps on Zenodo, their correlations and condition number, cross-template terms in $w(\theta)$ and in the pseudo-$C_\ell$ | templates | 15 s |
+| [06 GLASS pipeline](docs/notebooks/06_glass_pipeline.ipynb) | the pipeline end to end on a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps | templates | 3 min |
+| [07 LS10 bright galaxies](docs/notebooks/07_ls10_bgs_galaxies.ipynb) | a real sample (LS10 BGS, $\log_{10} M_* \ge 11$, 1.6 million galaxies): resolution by occupancy, naive and calibrated significances, template selection with a held-out test, the combined fit, $w(\theta)$ and its over-correction bias, the weight file | BGS, templates | 1 min |
+| [08 DR11 galaxy clusters](docs/notebooks/08_rema_dr11_clusters.ipynb) | the rema clusters of the Legacy Surveys DR11 (371 989 clusters, $0.1 < z < 0.75$): cluster density against depth in three redshift bins, its significance, OLS and ISD corrections, $w(\theta)$ before and after | clusters, templates | 1 min |
+| [09 star masks](docs/notebooks/09_star_masks.ipynb) | masking radii around stars measured from the galaxies, on a catalogue whose answer is known | mock | 30 s |
+| [10 using star masks](docs/notebooks/10_using_star_masks.ipynb) | from FITS files to a veto column and a HEALPix map of the unmasked fraction | mock | 40 s |
+
+Times are measured on a laptop CPU with the real data; notebook 08 needs 7 GB of memory to read its randoms.
+
+### Data
+
+Three environment variables point to records on Zenodo.
+A notebook whose variable is unset falls back to synthetic data, so that every notebook runs without downloads; the outputs shown in the documentation come from the real data.
+
+| Variable | Record | Files | Notebooks |
+|---|---|---|---|
+| `SYS_MAPPING_TEMPLATES` | template maps, [doi:10.5281/zenodo.24600373](https://doi.org/10.5281/zenodo.24600373) | `LS_DR10`, `LS_DR11`, `SFD`, `HI`, `Planck`, `Gaia`, `Gaia_DR4` zips, unzipped in one directory | 05–08 |
+| `SYS_MAPPING_LS10_BGS` | LS10 galaxy samples of Comparat et al. (2025), [doi:10.5281/zenodo.15111974](https://doi.org/10.5281/zenodo.15111974) | `LSDR10_GALxEVT.zip` (2.2 GB); the variable points to `Galaxy_samples/data_and_randoms` | 07 |
+| `SYS_MAPPING_REMA_DR11` | rema cluster catalogue of LS DR11 south, [doi:10.5281/zenodo.24556115](https://doi.org/10.5281/zenodo.24556115) | `randoms_lambda_vlim.fits.gz` (0.96 GB); the variable points to its directory | 08 |
+
+```bash
+mkdir -p sys_mapping_templates && cd sys_mapping_templates
+for f in LS_DR10 LS_DR11 SFD HI Planck Gaia Gaia_DR4; do
+    curl -L -o $f.zip "https://zenodo.org/records/25459169/files/$f.zip?download=1" && unzip -q $f.zip
+done
+export SYS_MAPPING_TEMPLATES=$PWD && cd ..
+
+curl -L -o LSDR10_GALxEVT.zip "https://zenodo.org/records/15111974/files/LSDR10_GALxEVT.zip?download=1"
+unzip -q LSDR10_GALxEVT.zip
+export SYS_MAPPING_LS10_BGS=$PWD/LSDR10_GALxEVT/Galaxy_samples/data_and_randoms
+
+curl -L -o randoms_lambda_vlim.fits.gz "https://zenodo.org/records/24556115/files/randoms_lambda_vlim.fits.gz?download=1"
+export SYS_MAPPING_REMA_DR11=$PWD
+```
+
+### Running them
+
+```bash
+python docs/tools/run_notebooks.py                         # execute all and write the outputs
+python docs/tools/run_notebooks.py 07_ls10_bgs_galaxies    # one, by stem
+SYS_MAPPING_FAST=1 python docs/tools/run_notebooks.py --no-write   # as CI does: reduced grids, files unchanged
+```
+
+Each notebook ends on the catalogues and papers it uses, with their Zenodo DOIs and ADS links.
+
+---
+
 ## Documentation
 
 ```bash
@@ -285,18 +344,7 @@ make -C docs strict       # docs/_build/html/index.html; every warning is an err
 make -C docs notebooks    # execute the tutorial notebooks in place
 ```
 
-Ten tutorial notebooks form one course, from a single template on a mock to real galaxy and cluster catalogues:
-[contamination basics](docs/notebooks/01_contamination_basics.ipynb),
-[fitting methods](docs/notebooks/02_fitting_methods.ipynb),
-[calibrated statistics](docs/notebooks/03_calibrated_statistics.ipynb),
-[non-linear responses and ISD](docs/notebooks/04_nonlinear_responses_isd.ipynb),
-[survey templates](docs/notebooks/05_survey_templates.ipynb),
-[the pipeline on a GLASS mock](docs/notebooks/06_glass_pipeline.ipynb),
-[LS10 bright galaxies](docs/notebooks/07_ls10_bgs_galaxies.ipynb) (Zenodo [doi:10.5281/zenodo.15111974](https://doi.org/10.5281/zenodo.15111974)),
-[DR11 galaxy clusters](docs/notebooks/08_rema_dr11_clusters.ipynb) (Zenodo [doi:10.5281/zenodo.24556115](https://doi.org/10.5281/zenodo.24556115)),
-[star masks](docs/notebooks/09_star_masks.ipynb) and
-[using star masks](docs/notebooks/10_using_star_masks.ipynb).
-Each runs in about a minute on a laptop CPU; notebooks 07 and 08 fall back to a mock when the catalogues are not on disc.
+The tutorial notebooks are described in [Tutorial notebooks](#tutorial-notebooks).
 Read the Docs renders their committed outputs; CI executes them on reduced grids.
 
 The documentation covers the method, the API, validation on mocks, the detectability law, and the LS10 BGS results: nine stellar-mass samples, each at the resolution its occupancy supports, with the same fits at NSIDE 32, 64 and 128 for comparison.
