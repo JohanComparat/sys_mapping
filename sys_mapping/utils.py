@@ -165,6 +165,7 @@ def measure_two_point_function(
     nbins: int = 15,
     sep_units: str = "arcmin",
     metric: str = "Arc",
+    weights: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Measure the angular two-point correlation function via Landy-Szalay.
 
@@ -181,6 +182,10 @@ def measure_two_point_function(
     metric : str  TreeCorr metric (default ``'Arc'``, great-circle separation).
         Matches :func:`measure_cross_two_point_function`; TreeCorr's own
         default is ``'Euclidean'``, a different distance measure.
+    weights : (n_gal,) optional per-galaxy weights, such as the systematic
+        weights of a weighting method (``run_decontamination(...)["weights"]``
+        looked up at each galaxy's pixel).  ``None`` gives every galaxy unit
+        weight.  The randoms are never weighted.
 
     Returns
     -------
@@ -230,7 +235,14 @@ def measure_two_point_function(
         # scales, which is exactly where w(theta) is measured here.
         metric=metric,
     )
-    cat_gal = treecorr.Catalog(ra=ra_gal, dec=dec_gal, ra_units="degrees", dec_units="degrees")
+    if weights is not None:
+        weights = np.asarray(weights, dtype=float)
+        if weights.shape != np.shape(ra_gal):
+            raise ValueError(
+                f"weights has shape {weights.shape}, expected {np.shape(ra_gal)} "
+                "(one per galaxy)")
+    cat_gal = treecorr.Catalog(ra=ra_gal, dec=dec_gal, w=weights,
+                               ra_units="degrees", dec_units="degrees")
     cat_rand = treecorr.Catalog(ra=ra_rand, dec=dec_rand, ra_units="degrees", dec_units="degrees")
 
     dd = treecorr.NNCorrelation(**config)

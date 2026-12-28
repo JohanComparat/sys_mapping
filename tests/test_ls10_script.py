@@ -298,3 +298,83 @@ def test_empty_template_directory_is_refused(ls10, tmp_path, monkeypatch):
                                       "--template-dir", str(tmp_path)])
     with pytest.raises(SystemExit, match="No FITS templates"):
         ls10.main()
+
+
+@pytest.fixture(scope="module")
+def isd_toy():
+    """A small sample on an NSIDE-8 cap with one contaminated template."""
+    import healpy as hp
+    nside = 8
+    rng = np.random.default_rng(4)
+    npix = hp.nside2npix(nside)
+    lon, lat = hp.pix2ang(nside, np.arange(npix), lonlat=True)
+    good = lat > 30
+    ip = np.where(good)[0]
+    t = np.sin(np.radians(lon[ip])) + 0.3 * rng.standard_normal(ip.size)
+    T = np.vstack([(t - t.mean()) / t.std(), rng.standard_normal(ip.size)])
+    counts = rng.poisson(30 * (1 + 0.2 * T[0]).clip(0.1))
+
+    def scatter(n):
+        p = np.repeat(ip, n)
+        ra, dec = hp.pix2ang(nside, p, lonlat=True)
+        res = np.degrees(hp.nside2resol(nside))
+        return (ra + rng.uniform(-0.4, 0.4, p.size) * res,
+                np.clip(dec + rng.uniform(-0.4, 0.4, p.size) * res, -90, 90))
+
+    ra_g, dec_g = scatter(counts)
+    ra_r, dec_r = scatter(np.full(ip.size, 150))
+    slot = np.full(npix, -1)
+    slot[ip] = np.arange(ip.size)
+    gal_slot = slot[hp.ang2pix(nside, ra_g, dec_g, lonlat=True)]
+    dg = np.bincount(gal_slot.clip(0), minlength=ip.size) / counts.mean() - 1
+    mocks = rng.poisson(30, size=(4, ip.size)) / 30.0 - 1
+    return dict(T=T, dg=dg, ra_g=ra_g, dec_g=dec_g, ra_r=ra_r, dec_r=dec_r,
+                gal_slot=gal_slot, mocks=mocks)
+
+
+class TestIsdDebiasedWtheta:
+    KW = dict(min_sep=60.0, max_sep=1200.0, nbins=5)
+
+    def test_unit_weights_without_mocks_is_the_plain_estimate(self, ls10, isd_toy):
+        d = isd_toy
+        res = {"weights": np.ones(d["T"].shape[1])}
+        out = ls10.isd_debiased_wtheta(
+            res, "ISD-1", d["ra_g"], d["dec_g"], d["ra_r"], d["dec_r"],
+            d["gal_slot"], d["T"], wtheta_kw=self.KW)
+        _, w = sm.measure_two_point_function(d["ra_g"], d["dec_g"], d["ra_r"], d["dec_r"],
+                                             sep_units="arcmin", **self.KW)
+        np.testing.assert_allclose(out["w_corr"], w, rtol=1e-10, atol=1e-12)
+        assert out["n_mocks"] == 0
+        assert np.all(out["w_corr_err"] == 0)
+
+    def test_debias_with_mocks_and_reuse_of_raw_correlations(self, ls10, isd_toy):
+        d = isd_toy
+        res = sm.run_decontamination("ISD-1", d["dg"], d["T"], isd_chi2_68=5.0)
+        assert res["wtheta_route"] == "weights"
+        kw = dict(mock_fields=d["mocks"], isd_kwargs={"isd_chi2_68": 5.0},
+                  max_points=5000, wtheta_kw=self.KW)
+        args = (res, "ISD-1", d["ra_g"], d["dec_g"], d["ra_r"], d["dec_r"],
+                d["gal_slot"], d["T"])
+        out = ls10.isd_debiased_wtheta(*args, **kw)
+        assert out["n_mocks"] == 4
+        for k in ("w_corr", "w_corr_err", "bias", "bias_scatter"):
+            assert out[k].shape == (5,) and np.all(np.isfinite(out[k]))
+        np.testing.assert_allclose(out["w_corr"], out["w_weighted"] - out["bias"])
+        again = ls10.isd_debiased_wtheta(*args, w_fields=out["w_fields"], **kw)
+        np.testing.assert_allclose(again["w_corr"], out["w_corr"])
+
+
+def test_isd_summary_row_reads_the_step_record(ls10, tmp_path):
+    import json
+    params = {
+        "template_names": ["EBV", "STARS", "DEPTH_Z"],
+        "preselect_indices": [0, 2],
+        "methods": {"ISD-3": {"n_steps": 3, "stopped_on": "threshold", "n_floored": 7,
+                              "elapsed_s": 1.5,
+                              "steps": [{"template": 1}, {"template": 0},
+                                        {"template": 1}]}},
+    }
+    (tmp_path / "S_NSIDE0064_params.json").write_text(json.dumps(params))
+    row = ls10.isd_summary_row("S", 64, "ISD-3", tmp_path)
+    assert row == '   "S", "3", "threshold", "DEPTH_Z, EBV", "7", "1.5"'
+    assert ls10.isd_summary_row("missing", 64, "ISD-3", tmp_path).count("—") == 4

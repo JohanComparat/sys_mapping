@@ -133,7 +133,10 @@ A sweep at ``poly_order = 3`` favours 20 bins on residual (0.028 against 0.032),
 (0.925 against 0.870) and recall (0.835 against 0.808).
 It has not been run on the sparse LS10 samples at NSIDE 128 and above, where a bin needs at
 least two pixels to enter the fit.
-The work is to run it there, then set the default.
+``slurm/isd_validation.sh`` runs it at NSIDE 128 and 256, with 10 and 20 bins, at the surface
+density of the sparsest LS10 sample (:math:`\log M_* \ge 11.5`, :math:`120\,882` galaxies) and at
+:math:`3\times10^6` galaxies, and scores the weighted and debiased :math:`w(\theta)` of ISD.
+The work is to run it, then set the default.
 
 ----
 

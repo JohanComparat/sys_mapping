@@ -378,3 +378,33 @@ class TestWthetaRecoveryKeys:
         )
         # With no contamination, contaminated should equal truth (within float precision)
         np.testing.assert_allclose(result["w_contaminated"], result["w_true"], rtol=1e-4)
+
+
+class TestWthetaRecoveryDebias:
+    """With null fields, the weighting methods also get a debiased w(theta)."""
+
+    def test_isd_gets_debiased_curve_and_ols_does_not(self, synthetic_catalog,
+                                                       synthetic_templates):
+        from sys_mapping.maps import compute_overdensity, pixelize_catalog
+        from sys_mapping.simulation import ContaminationConfig, run_wtheta_recovery
+
+        n_sys = synthetic_templates.shape[0]
+        _, good = compute_overdensity(
+            pixelize_catalog(synthetic_catalog["ra"], synthetic_catalog["dec"], 32),
+            pixelize_catalog(synthetic_catalog["ra_rand"], synthetic_catalog["dec_rand"], 32))
+        null = np.random.default_rng(0).standard_normal((3, int(good.sum()))) * 0.2
+        config = ContaminationConfig(level="medium", scenario="additive",
+                                     a_true=np.ones(n_sys) * 0.05, b_true=np.zeros(n_sys))
+        kw = dict(template_names=[f"t{i}" for i in range(n_sys)], config=config,
+                  nside=32, min_sep=0.5, max_sep=5.0, nbins=5,
+                  method_kwargs={"isd_chi2_68": 5.0})
+        res = run_wtheta_recovery(synthetic_catalog, synthetic_templates,
+                                  methods=["OLS", "ISD-1"], null_fields=null,
+                                  debias_max_points=5000, **kw)
+        assert "w_debiased_ISD-1" in res and "w_debiased_OLS" not in res
+        np.testing.assert_allclose(res["w_debiased_ISD-1"],
+                                   res["w_recovered_ISD-1"] - res["bias_ISD-1"])
+        assert np.all(np.isfinite(res["bias_ISD-1"]))
+        with pytest.raises(ValueError, match="footprint"):
+            run_wtheta_recovery(synthetic_catalog, synthetic_templates,
+                                methods=["ISD-1"], null_fields=null[:, :-1], **kw)

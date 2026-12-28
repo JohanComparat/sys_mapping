@@ -532,7 +532,7 @@ def snr_template_ranking(
     n_bins: int = 10,
     poly_order: int = 1,
     fracdet: np.ndarray | None = None,
-    binning: str = "width",
+    binning: str = "quantile",
 ) -> np.ndarray:
     r"""Rank systematic templates by signal-to-noise ratio of their contamination.
 
@@ -558,7 +558,7 @@ def snr_template_ranking(
     method:
         One of ``"template"``, ``"data"``, ``"peak"``, ``"isd"``.
     n_bins:
-        Number of equal-width bins for ``method="isd"``.  Ignored otherwise.
+        Number of template-value bins for ``method="isd"``.  Ignored otherwise.
     poly_order:
         Polynomial degree for the 1D fit in ``method="isd"`` (1 = linear,
         3 = cubic as used in DES Y6).  Ignored otherwise.
@@ -566,10 +566,11 @@ def snr_template_ranking(
         Per-pixel fractional coverage weights (shape ``(n_pix,)``).  Only
         used by ``method="isd"``; if ``None``, uniform weights are assumed.
     binning:
-        Bin-edge scheme for ``method="isd"``.  ``"width"`` (default) uses
-        ``n_bins`` equal-width bins across the template range; ``"quantile"``
-        (aka ``"equal_occupancy"``) uses equal-occupancy bins at the template
-        value quantiles.  Quantile binning is strongly preferred for real,
+        Bin-edge scheme for ``method="isd"``.  ``"quantile"`` (default, aka
+        ``"equal_occupancy"``) uses equal-occupancy bins at the template value
+        quantiles, as :func:`isd_marginal_fit` and
+        :func:`~sys_mapping.regression.run_decontamination` do; ``"width"`` uses
+        ``n_bins`` equal-width bins across the template range (the DES choice).  Quantile binning is strongly preferred for real,
         skewed systematic maps, where equal-width bins pile most pixels into a
         single bin and lose the density–template trend.  Ignored otherwise.
 
@@ -1048,10 +1049,11 @@ def isd_template_significance(
     seed: int = 0,
     rand_factor: int = 10,
     n_jobs: int = 1,
-    binning: str = "width",
+    binning: str = "quantile",
     cl_amplitude: float | None = None,
     cl_input: np.ndarray | None = None,
     draw: str = "pixel",
+    return_mocks: bool = False,
 ) -> dict[str, np.ndarray]:
     """ISD Δχ² significance: compare data against systematic-free GLASS mocks.
 
@@ -1129,14 +1131,20 @@ def isd_template_significance(
         distribution; the pixel draw is about a hundred times faster and gives
         different realisations for the same seed.
     binning:
-        ``"width"`` (default, equal-width bins) or ``"quantile"`` (equal occupancy).
-        :func:`~sys_mapping.regression.run_decontamination` bins ISD by quantile by
-        default, so pass ``binning="quantile"`` when the resulting ``chi2_68``
-        calibrates its threshold.
+        ``"quantile"`` (default, equal occupancy) or ``"width"`` (equal-width
+        bins).  It must match the binning of the ISD fit whose threshold the
+        resulting ``chi2_68`` calibrates; the default matches that of
+        :func:`~sys_mapping.regression.run_decontamination`.
     cl_amplitude, cl_input:
         The spectrum of the GLASS null, as in
         :func:`~sys_mapping.glass_mocks.generate_glass_delta_map`; see the warning
         above.
+    return_mocks:
+        Also return the uncontaminated mock overdensity fields, shape
+        ``(n_mocks, n_pix)``, under ``"mock_fields"``.  They are the input of
+        :func:`~sys_mapping.correction.estimate_overcorrection_bias`, so one null
+        calibrates both the ISD stopping threshold and the over-correction bias
+        of the weighted :math:`w(\theta)`.  Default ``False``.
 
     Returns
     -------
@@ -1208,8 +1216,8 @@ def isd_template_significance(
         n_bins=n_bins, poly_order=poly_order, fracdet=fracdet, binning=binning,
     )
 
-    def _one_mock(k: int) -> np.ndarray:
-        """Δχ² of a single systematic-free GLASS mock (mock ``k`` uses seed+k)."""
+    def _one_mock(k: int) -> tuple[np.ndarray, np.ndarray]:
+        """Δχ² and overdensity of systematic-free GLASS mock ``k`` (seed+k)."""
         if draw == "pixel":
             n_foot = (n_total_footprint if n_total_footprint is not None
                       else n_total * int(good_pixels.sum()) / hp.nside2npix(nside))
@@ -1219,7 +1227,7 @@ def isd_template_significance(
             return snr_template_ranking(
                 delta_g_mock, delta_t, method="isd",
                 n_bins=n_bins, poly_order=poly_order, fracdet=fracdet, binning=binning,
-            )
+            ), delta_g_mock
         cat = generate_glass_fullsky_mock(
             nside, n_total, z_edges, nz, seed=seed + k,
             rand_factor=rand_factor, cl_amplitude=cl_amplitude,
@@ -1234,7 +1242,7 @@ def isd_template_significance(
         total_gal = float(np.sum(n_gal_foot))
         total_rand = float(np.sum(n_rand_foot))
         if total_gal < 1 or total_rand < 1:
-            return np.zeros(n_sys)
+            return np.zeros(n_sys), np.zeros(int(good_pixels.sum()))
 
         norm = total_gal / total_rand
         n_rand_safe = np.where(n_rand_foot > 0, n_rand_foot, 1.0)
@@ -1246,21 +1254,23 @@ def isd_template_significance(
         return snr_template_ranking(
             delta_g_mock, delta_t, method="isd",
             n_bins=n_bins, poly_order=poly_order, fracdet=fracdet, binning=binning,
-        )
+        ), delta_g_mock
 
     if n_jobs == 1:
-        delta_chi2_mocks = np.array([_one_mock(k) for k in range(n_mocks)])
+        outs = [_one_mock(k) for k in range(n_mocks)]
     else:
         from joblib import Parallel, delayed
-        delta_chi2_mocks = np.array(
-            Parallel(n_jobs=n_jobs)(delayed(_one_mock)(k) for k in range(n_mocks))
-        )
+        outs = Parallel(n_jobs=n_jobs)(delayed(_one_mock)(k) for k in range(n_mocks))
+    delta_chi2_mocks = np.array([o[0] for o in outs])
 
     n_extreme = np.sum(delta_chi2_mocks >= delta_chi2_data[np.newaxis, :], axis=0)
     p_values = (n_extreme + 1.0) / (n_mocks + 1.0)
 
-    return {
+    out = {
         "delta_chi2": delta_chi2_data,
         "p_values": p_values,
         "delta_chi2_mocks": delta_chi2_mocks,
     }
+    if return_mocks:
+        out["mock_fields"] = np.array([o[1] for o in outs])
+    return out

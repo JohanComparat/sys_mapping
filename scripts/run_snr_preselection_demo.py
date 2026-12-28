@@ -196,7 +196,7 @@ def main():
         times = []
         for _ in range(N_REPEATS):
             t0 = time.perf_counter()
-            snr_template_ranking(delta_g_high, delta_t, method=method)
+            snr_template_ranking(delta_g_high, delta_t, method=method, binning="width")
             times.append(time.perf_counter() - t0)
         timing[method] = min(times)   # best-of-5 (avoids warm-up noise)
 
@@ -216,7 +216,7 @@ def main():
         isd_results[level] = isd_template_significance(
             dg, delta_t, good, NSIDE, N_TOTAL, Z_EDGES, NZ,
             n_mocks=N_MOCKS, seed=SEED + 10, rand_factor=RAND_FACTOR,
-            cl_amplitude=CL_AMPLITUDE,
+            cl_amplitude=CL_AMPLITUDE, binning="width",
         )
         print(f" {time.perf_counter()-t0:.0f} s")
 
@@ -260,7 +260,7 @@ def main():
         for ax, level in zip(axes, ["low", "medium", "high"]):
             amp = LEVELS[level]
             dg = _contaminate(delta_g_clean, delta_t, amp)
-            snr = snr_template_ranking(dg, delta_t, method=method)
+            snr = snr_template_ranking(dg, delta_t, method=method, binning="width")
             ax.bar(range(N_TEMPLATES), snr, color=bar_colors, edgecolor="white", linewidth=0.4)
             # For the OLS t-stat, overlay the SNR with the correlated-field (sandwich) σ; the
             # bars use the independent-pixel σ.
@@ -306,7 +306,7 @@ def main():
     for amp in amplitudes:
         dg = _contaminate(delta_g_clean, delta_t, amp)
         for method in ["data", "template", "isd"]:
-            s = snr_template_ranking(dg, delta_t, method=method)
+            s = snr_template_ranking(dg, delta_t, method=method, binning="width")
             snr_vs_amp[method].append(s[CONTAM_IDX[0]])
         snr_vs_amp_cal.append(_calibrated_template_snr(dg, delta_t, good, mean_count)[CONTAM_IDX[0]])
 
@@ -380,7 +380,7 @@ def main():
             top3 = set(result.selected_indices[:3])
             snr_levels[method][level] = {
                 "top3": [int(i) for i in result.selected_indices[:3]],
-                "snr": [float(x) for x in snr_template_ranking(dg, delta_t, method=method)],
+                "snr": [float(x) for x in snr_template_ranking(dg, delta_t, method=method, binning="width")],
             }
             detected[mi, li] = all(ci in top3 for ci in CONTAM_IDX)
 

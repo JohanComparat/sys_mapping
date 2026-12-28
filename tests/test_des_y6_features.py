@@ -197,3 +197,75 @@ class TestMethodMarginalisedCovariance:
         with pytest.raises(ValueError, match="block_sizes"):
             method_marginalised_covariance(
                 np.eye(4), np.zeros(4), np.zeros(4), block_sizes=[2, 3])
+
+
+class TestIsdTwoPointRoute:
+    """ISD corrects w(theta) by its weights and a mock debias, not by a_hat."""
+
+    def test_debias_returns_variance(self):
+        w = np.array([0.10, 0.05])
+        b = np.array([-0.002, -0.001])
+        s = np.array([0.004, 0.002])
+        w_d, var = debias_two_point_function(w, b, scatter=s, n_mocks=4)
+        np.testing.assert_allclose(w_d, [0.102, 0.051])
+        np.testing.assert_allclose(var, s ** 2 / 4)
+
+    def test_debias_needs_both_scatter_and_n_mocks(self):
+        with pytest.raises(ValueError, match="both"):
+            debias_two_point_function(np.zeros(2), np.zeros(2), scatter=np.ones(2))
+        with pytest.raises(ValueError, match="at least 2"):
+            debias_two_point_function(np.zeros(2), np.zeros(2),
+                                      scatter=np.ones(2), n_mocks=1)
+        with pytest.raises(ValueError, match="same shape"):
+            debias_two_point_function(np.zeros(2), np.zeros(2),
+                                      scatter=np.ones(3), n_mocks=4)
+
+    @pytest.mark.parametrize("method,route", [
+        ("OLS", "additive"), ("ElasticNet", "additive"),
+        ("ISD-1", "weights"), ("ISD-3", "weights"), ("ISD-2", "weights"),
+    ])
+    def test_wtheta_route_key(self, method, route):
+        if method == "ElasticNet":
+            pytest.importorskip("sklearn")
+        rng = np.random.default_rng(3)
+        delta_t = rng.standard_normal((2, 4000))
+        delta_g = 0.1 * delta_t[0] + 0.3 * rng.standard_normal(4000)
+        res = sm.run_decontamination(method, delta_g, delta_t, isd_chi2_68=10.0)
+        assert res["wtheta_route"] == route
+
+    def test_isd_bias_on_clean_mocks_is_small_and_finite(self):
+        """ISD with a calibrated threshold barely touches a clean field."""
+        rng = np.random.default_rng(5)
+        n_pix, n_sys, n_mock = 4000, 4, 10
+        delta_t = rng.standard_normal((n_sys, n_pix))
+        mocks = rng.standard_normal((n_mock, n_pix)) * 0.3
+        # chi2_68 of the same statistic on these clean fields.
+        from sys_mapping.diagnostics import isd_marginal_fit
+        null = np.array([isd_marginal_fit(m, delta_t, poly_order=1)[0] for m in mocks])
+        chi2_68 = np.percentile(null, 68, axis=0)
+
+        def w_est(field):
+            return np.array([float(np.var(field))])
+
+        b_add, scatter = estimate_overcorrection_bias(
+            mocks, delta_t, w_est, method="ISD-1", return_scatter=True,
+            isd_chi2_68=chi2_68)
+        assert np.all(np.isfinite(b_add)) and np.all(np.isfinite(scatter))
+        assert b_add[0] <= 0
+        assert abs(b_add[0]) < 0.01 * np.var(mocks)
+
+
+def test_overcorrection_bias_accepts_precomputed_w_fields():
+    rng = np.random.default_rng(2)
+    delta_t = rng.standard_normal((3, 2000))
+    mocks = rng.standard_normal((4, 2000)) * 0.3
+
+    def w_est(f):
+        return np.array([float(np.var(f)), float(np.mean(f))])
+
+    b0 = estimate_overcorrection_bias(mocks, delta_t, w_est, method="OLS")
+    wf = np.array([w_est(m) for m in mocks])
+    b1 = estimate_overcorrection_bias(mocks, delta_t, w_est, method="OLS", w_fields=wf)
+    np.testing.assert_allclose(b1, b0)
+    with pytest.raises(ValueError, match="rows"):
+        estimate_overcorrection_bias(mocks, delta_t, w_est, method="OLS", w_fields=wf[:2])

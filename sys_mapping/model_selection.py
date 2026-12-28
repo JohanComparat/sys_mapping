@@ -714,6 +714,7 @@ def snr_preselect(
     n_bins: int = 10,
     poly_order: int = 1,
     fracdet: np.ndarray | None = None,
+    binning: str = "quantile",
 ) -> SnrPreselectionResult:
     """Rank and pre-select templates by SNR of their cross-correlation with data.
 
@@ -740,11 +741,14 @@ def snr_preselect(
         Keep at most the ``n_top`` highest-SNR templates.  Applied after
         ``snr_min``.  If ``None``, no cap is applied.
     n_bins :
-        Number of equal-width bins for ``method="isd"``.
+        Number of template-value bins for ``method="isd"``.
     poly_order :
         Polynomial degree for the 1D fit in ``method="isd"``.
     fracdet :
         Per-pixel fractional coverage weights for ``method="isd"``.
+    binning :
+        ``"quantile"`` (default, equal occupancy) or ``"width"`` bins for
+        ``method="isd"``; see :func:`~diagnostics.snr_template_ranking`.
 
     Returns
     -------
@@ -777,6 +781,7 @@ def snr_preselect(
         n_bins=n_bins,
         poly_order=poly_order,
         fracdet=fracdet,
+        binning=binning,
     )
 
     order = np.argsort(snr)[::-1]  # descending SNR

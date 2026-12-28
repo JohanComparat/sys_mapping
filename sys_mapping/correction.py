@@ -417,6 +417,7 @@ def estimate_overcorrection_bias(
     *,
     method: str = "ElasticNet",
     return_scatter: bool = False,
+    w_fields: np.ndarray | None = None,
     **method_kwargs,
 ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """Bias that systematic weights impart on :math:`w(\\theta)` in the *absence*
@@ -459,6 +460,10 @@ def estimate_overcorrection_bias(
     return_scatter:
         Also return the per-:math:`\\theta` standard deviation across mocks, which
         is what tells you whether ``n_mocks`` was enough.
+    w_fields:
+        ``w_estimator`` of each uncleaned mock, shape ``(n_mocks, n_theta)``,
+        when it is already measured.  It does not depend on ``method``, so
+        several methods debiased on one set of mocks can share it.
     **method_kwargs:
         Forwarded to ``run_decontamination``.  For the ISD methods pass
         ``isd_chi2_68`` here, or every mock will be fitted with an uncalibrated
@@ -497,11 +502,19 @@ def estimate_overcorrection_bias(
             f"mock_fields has {mock_fields.shape[1]} pixels but delta_t has "
             f"{delta_t.shape[1]}; both must be on the same footprint")
 
+    if w_fields is not None:
+        w_fields = np.atleast_2d(np.asarray(w_fields, dtype=float))
+        if w_fields.shape[0] != mock_fields.shape[0]:
+            raise ValueError(
+                f"w_fields has {w_fields.shape[0]} rows but there are "
+                f"{mock_fields.shape[0]} mocks")
+
     diffs = []
-    for field in mock_fields:
+    for k, field in enumerate(mock_fields):
         res = run_decontamination(method, field, delta_t, **method_kwargs)
         cleaned = (1.0 + field) * np.asarray(res["weights"]) - 1.0
-        diffs.append(np.asarray(w_estimator(cleaned)) - np.asarray(w_estimator(field)))
+        w_raw = w_fields[k] if w_fields is not None else np.asarray(w_estimator(field))
+        diffs.append(np.asarray(w_estimator(cleaned)) - w_raw)
 
     diffs = np.asarray(diffs)
     b_add = diffs.mean(axis=0)
@@ -513,8 +526,15 @@ def estimate_overcorrection_bias(
 def debias_two_point_function(
     w_obs: np.ndarray,
     b_add: np.ndarray,
-) -> np.ndarray:
+    *,
+    scatter: np.ndarray | None = None,
+    n_mocks: int | None = None,
+) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """Subtract the over-correction bias from a measured :math:`w(\\theta)`.
+
+    This is the two-point correction of the weighting methods (ISD): the
+    :math:`w(\\theta)` measured with the systematic weights, minus the bias the
+    same weighting imparts on uncontaminated mocks.
 
     Parameters
     ----------
@@ -522,10 +542,17 @@ def debias_two_point_function(
         Measured (weighted) correlation function, shape ``(n_theta,)``.
     b_add:
         Bias from :func:`estimate_overcorrection_bias`, same shape.
+    scatter, n_mocks:
+        The per-bin scatter across mocks (``return_scatter=True`` of
+        :func:`estimate_overcorrection_bias`) and the number of mocks.  When
+        both are given, the variance of the subtracted mean,
+        ``scatter**2 / n_mocks``, is also returned, to be added to the diagonal
+        of the data covariance.
 
     Returns
     -------
-    ``(n_theta,)`` debiased correlation function.
+    ``(n_theta,)`` debiased correlation function, and with ``scatter`` and
+    ``n_mocks`` also the ``(n_theta,)`` variance of the debias term.
 
     Examples
     --------
@@ -541,7 +568,17 @@ def debias_two_point_function(
     if w_obs.shape != b_add.shape:
         raise ValueError(
             f"w_obs {w_obs.shape} and b_add {b_add.shape} must have the same shape")
-    return w_obs - b_add
+    if (scatter is None) != (n_mocks is None):
+        raise ValueError("pass both scatter and n_mocks, or neither")
+    if scatter is None:
+        return w_obs - b_add
+    scatter = np.asarray(scatter, dtype=float)
+    if scatter.shape != b_add.shape:
+        raise ValueError(
+            f"scatter {scatter.shape} and b_add {b_add.shape} must have the same shape")
+    if int(n_mocks) < 2:
+        raise ValueError(f"n_mocks must be at least 2, got {n_mocks}")
+    return w_obs - b_add, scatter ** 2 / int(n_mocks)
 
 
 def correct_power_spectrum_harmonic(

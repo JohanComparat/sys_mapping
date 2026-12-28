@@ -372,3 +372,34 @@ class TestTemplateCorrelationMatrix:
         auto = sm.correct_two_point_function(
             w_obs, a, z, z, z, np.stack([xi[i, i] for i in range(3)]))
         assert not np.allclose(full, auto)
+
+
+@pytest.fixture(scope="module")
+def cats():
+    rng = np.random.default_rng(0)
+    ra_g, dec_g = rng.uniform(30, 50, 4000), rng.uniform(-10, 10, 4000)
+    ra_r, dec_r = rng.uniform(30, 50, 16000), rng.uniform(-10, 10, 16000)
+    return ra_g, dec_g, ra_r, dec_r
+
+
+class TestWeightedTwoPoint:
+    def test_unit_weights_equal_unweighted(self, cats):
+        from sys_mapping.utils import measure_two_point_function
+        kw = dict(min_sep=5.0, max_sep=200.0, nbins=6)
+        _, w0 = measure_two_point_function(*cats, **kw)
+        _, w1 = measure_two_point_function(*cats, **kw, weights=np.ones(len(cats[0])))
+        np.testing.assert_allclose(w1, w0, rtol=1e-10, atol=1e-12)
+
+    def test_weights_change_the_estimate(self, cats):
+        from sys_mapping.utils import measure_two_point_function
+        kw = dict(min_sep=5.0, max_sep=200.0, nbins=6)
+        _, w0 = measure_two_point_function(*cats, **kw)
+        # Weights that rise with RA imprint a gradient, i.e. large-scale power.
+        wts = 1.0 + 0.5 * (cats[0] - 40.0) / 10.0
+        _, w1 = measure_two_point_function(*cats, **kw, weights=wts)
+        assert w1[-1] > w0[-1]
+
+    def test_weights_shape_mismatch_raises(self, cats):
+        from sys_mapping.utils import measure_two_point_function
+        with pytest.raises(ValueError, match="one per galaxy"):
+            measure_two_point_function(*cats, weights=np.ones(3))

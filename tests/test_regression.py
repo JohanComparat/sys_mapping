@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+import sys_mapping as sm
 
 from sys_mapping.regression import (
     _compute_weights,
@@ -537,3 +538,39 @@ class TestMethodComparisonAdditiveMcmc:
         assert "a_hat" in results["additive_mcmc"]
         assert "weights" in results["additive_mcmc"]
         assert np.all(results["additive_mcmc"]["weights"] > 0)
+
+
+class TestIsdExtrapolation:
+    """``extrapolation="linear"`` continues the fit along its boundary tangent."""
+
+    @pytest.fixture(scope="class")
+    def skewed(self):
+        rng = np.random.default_rng(8)
+        t = np.exp(rng.standard_normal(40000))
+        t = (t - t.mean()) / t.std()
+        dg = 0.1 * t + 0.2 * rng.standard_normal(t.size)
+        return dg, np.vstack([t, rng.standard_normal(t.size)])
+
+    def test_linear_extrapolation_corrects_the_tail_of_a_linear_trend(self, skewed):
+        dg, T = skewed
+        tail = T[0] > np.percentile(T[0], 99)
+        out = {}
+        for ex in ("constant", "linear"):
+            res = sm.iterative_systematics_decontamination(
+                dg, T, poly_order=1, chi2_68=20.0, extrapolation=ex)
+            clean = (1 + dg) * res.weights - 1
+            out[ex] = abs(np.mean(clean[tail]))
+        assert out["linear"] < 0.5 * out["constant"]
+
+    def test_constant_is_the_default(self):
+        import inspect
+        sig = inspect.signature(sm.iterative_systematics_decontamination)
+        assert sig.parameters["extrapolation"].default == "constant"
+        sig = inspect.signature(sm.run_decontamination)
+        assert sig.parameters["isd_extrapolation"].default == "constant"
+
+    def test_bad_value_raises(self, skewed):
+        dg, T = skewed
+        with pytest.raises(ValueError, match="extrapolation"):
+            sm.iterative_systematics_decontamination(dg, T, chi2_68=20.0,
+                                                     extrapolation="cubic")

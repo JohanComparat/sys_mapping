@@ -210,6 +210,8 @@ def _calibrate_isd(catalog, templates, args, *, n_mocks: int = 30, cl_file=None,
                    orders=(1, 3), n_bins: int = 10, binning: str = "quantile"):
     """68th percentile of the ISD Delta chi^2 on contamination-free GLASS mocks.
 
+    Returns ``(chi2_68, mock_fields)``: one threshold per order and the
+    uncontaminated fields, the null of the ISD over-correction bias of w(theta).
     Returns ``None`` when ``n_mocks <= 0``, in which case the ISD threshold stays
     uncalibrated and ``run_decontamination`` warns.
     """
@@ -252,6 +254,7 @@ def _calibrate_isd(catalog, templates, args, *, n_mocks: int = 30, cl_file=None,
     # The same seeds draw the same realisations for every order, and the binning
     # is the one the ISD step uses.
     chi2_68 = {}
+    fields = None
     for order in orders:
         out = isd_template_significance(
             delta_clean, delta_t, good, args.nside,
@@ -260,11 +263,16 @@ def _calibrate_isd(catalog, templates, args, *, n_mocks: int = 30, cl_file=None,
             n_mocks=n_mocks, n_bins=n_bins, poly_order=order, binning=binning,
             seed=args.seed, rand_factor=2, cl_input=cl_input,
             cl_amplitude=None if cl_input is not None else args.cl_amplitude,
+            return_mocks=fields is None,
         )
+        if fields is None:
+            fields = out["mock_fields"]
         chi2_68[order] = np.percentile(out["delta_chi2_mocks"], 68, axis=0)
         print(f"    ISD-{order} chi2_68 = {np.array2string(chi2_68[order], precision=1)} "
               f"({time.perf_counter() - t0:.1f}s)")
-    return chi2_68
+    # The same seeds give the same realisations for every order, so one set of
+    # fields serves as the null of the over-correction bias for every ISD method.
+    return chi2_68, fields
 
 
 def main() -> int:
@@ -376,11 +384,12 @@ def main() -> int:
         # reused across all 9 configurations.
         cl_file = args.uchuu_null_cl_file if source_name == "uchuu" else args.isd_null_cl_file
         isd_orders = sorted({int(m.split("-")[1]) for m in args.methods if m.startswith("ISD-")})
-        isd_chi2_68 = (_calibrate_isd(catalog, templates, args, n_mocks=args.isd_n_mocks,
-                                      cl_file=cl_file, orders=isd_orders,
-                                      n_bins=isd_kwargs.get("isd_n_bins", 10),
-                                      binning=isd_kwargs.get("isd_binning", "quantile"))
-                       if isd_orders else None)
+        _cal = (_calibrate_isd(catalog, templates, args, n_mocks=args.isd_n_mocks,
+                               cl_file=cl_file, orders=isd_orders,
+                               n_bins=isd_kwargs.get("isd_n_bins", 10),
+                               binning=isd_kwargs.get("isd_binning", "quantile"))
+                if isd_orders else None)
+        isd_chi2_68, isd_null_fields = _cal if _cal is not None else (None, None)
         if isd_chi2_68 is not None:
             (source_dir / "isd_chi2_68.json").write_text(json.dumps(
                 {"template_names": list(template_names), "n_mocks": args.isd_n_mocks,
@@ -431,6 +440,7 @@ def main() -> int:
                 max_sep=args.max_sep,
                 nbins=args.nbins,
                 method_kwargs=method_kwargs,
+                null_fields=isd_null_fields,
             )
             result["source"] = source_name
             elapsed = time.perf_counter() - t0
@@ -449,6 +459,10 @@ def main() -> int:
                     w_rec = result[key]
                     rec_bias = float(np.mean(np.abs(w_rec - w_true) / _scale))
                     print(f"    {method:12s}: residual = {rec_bias:.3f}")
+                key_d = f"w_debiased_{method}"
+                if key_d in result:
+                    rec_bias_d = float(np.mean(np.abs(result[key_d] - w_true) / _scale))
+                    print(f"    {method + ' debiased':12s}: residual = {rec_bias_d:.3f}")
 
             all_results.append(result)
 

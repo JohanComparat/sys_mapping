@@ -513,10 +513,14 @@ class ISDResult:
         over the steps that selected it.  Each contribution is the least-squares
         projection of the fitted curve onto the template,
         ``<F_i(t_i) t_i> / <t_i^2>`` -- the amplitude such that ``sum_i a_i t_i``
-        reproduces the contamination actually removed, which is what the
-        downstream two-point correction
-        (:func:`~sys_mapping.correction.correct_two_point_function`) and amplitude
-        bias (:func:`~sys_mapping.utils.compute_amplitude_bias`) assume.  For a
+        reproduces the contamination actually removed.  It is a diagnostic, for
+        comparison with the additive methods and for the amplitude bias
+        (:func:`~sys_mapping.utils.compute_amplitude_bias`); the corrected
+        :math:`w(\\theta)` of ISD is measured with ``weights`` and debiased with
+        :func:`~sys_mapping.correction.estimate_overcorrection_bias`, not built
+        from ``a_hat`` with
+        :func:`~sys_mapping.correction.correct_two_point_function`, which
+        linearises the curve and overshoots on skewed templates.  For a
         linear fit on a standardised template it recovers the degree-1
         coefficient up to the effect of clipping the tails; for a cubic the two
         part company entirely, because the coefficients are large whenever the bin
@@ -566,6 +570,7 @@ def iterative_systematics_decontamination(
     fracdet: np.ndarray | None = None,
     w_max: float = _ISD_MAX_WEIGHT,
     bad_pixel_frac: float = 0.01,
+    extrapolation: str = "constant",
 ) -> ISDResult:
     """Iterative Systematics Decontamination (ISD).
 
@@ -635,6 +640,14 @@ def iterative_systematics_decontamination(
         above it the step is refused and the template retired, because a fit that
         inverts the field over a percent of the footprint is not a perturbative
         correction.  Default ``0.01``.
+    extrapolation:
+        The fit beyond the outermost bin centres :math:`[t_{\\rm lo}, t_{\\rm hi}]`:
+        ``"constant"`` (default) holds :math:`\\hat F` at its value there;
+        ``"linear"`` continues it along its tangent there, which is exact for
+        ``poly_order=1``.  On the LS10 DR10 templates at NSIDE 32 the tangent
+        lowers the ISD-1 residual on linear, quadratic and threshold responses
+        and raises it on saturating (``tanh``) ones, and it destabilises
+        ``poly_order=3``, so the default is ``"constant"``.
 
     Returns
     -------
@@ -688,6 +701,9 @@ def iterative_systematics_decontamination(
     """
     from .diagnostics import isd_marginal_fit
 
+    if extrapolation not in ("constant", "linear"):
+        raise ValueError(
+            f"extrapolation must be 'constant' or 'linear', got {extrapolation!r}")
     delta_g_obs = np.asarray(delta_g_obs, dtype=float)
     delta_t = np.atleast_2d(np.asarray(delta_t, dtype=float))
     n_sys, n_pix = delta_t.shape
@@ -754,6 +770,11 @@ def iterative_systematics_decontamination(
         t_lo, t_hi = float(t_range[j, 0]), float(t_range[j, 1])
         t_eval = np.clip(delta_t[j], t_lo, t_hi)
         f_j = (t_eval[:, None] ** powers[None, :]) @ c
+        if extrapolation == "linear":
+            # Tangent continuation beyond the support: F(t_b) + F'(t_b) (t - t_b).
+            dpow = powers[1:]
+            slope = (t_eval[:, None] ** (dpow - 1)[None, :]) @ (dpow * c[1:])
+            f_j = f_j + slope * (delta_t[j] - t_eval)
         denom = 1.0 + f_j
 
         # Residual guard, for a fit that is bad *within* its own range -- the
@@ -1020,6 +1041,7 @@ def run_decontamination(
     isd_poly_order: int | None = None,
     isd_w_max: float = _ISD_MAX_WEIGHT,
     isd_bad_pixel_frac: float = 0.01,
+    isd_extrapolation: str = "constant",
     # Pre-selection (ignored when preselect=False)
     preselect: bool = False,
     preselect_method: str = "isd",
@@ -1121,6 +1143,9 @@ def run_decontamination(
         below ``1/isd_w_max``; a step above it is refused and its template
         retired (default 0.01).  See
         :func:`iterative_systematics_decontamination`.
+    isd_extrapolation:
+        ``"constant"`` (default) or ``"linear"``: the ISD fit beyond the
+        outermost bin centres; see :func:`iterative_systematics_decontamination`.
     preselect:
         If ``True``, run Stage 1 SNR pre-selection before decontamination.
         The ``delta_t`` passed to the decontamination method will be the
@@ -1167,7 +1192,13 @@ def run_decontamination(
 
     All methods
         ``a_hat`` (n_sys,), ``b_hat`` (n_sys,), ``weights`` (n_pix,),
-        ``elapsed_s`` (float).
+        ``elapsed_s`` (float), and ``wtheta_route``: ``"weights"`` for the ISD
+        methods, whose corrected :math:`w(\theta)` is measured with ``weights``
+        and debiased with
+        :func:`~sys_mapping.correction.estimate_overcorrection_bias`, and
+        ``"additive"`` for the others, whose correction is
+        :func:`~sys_mapping.correction.correct_two_point_function` on ``a_hat``
+        and ``b_hat``.
     MCMC methods additionally
         ``flat_chain``, ``sampler``, ``a_rot``, ``b_rot``,
         ``cov_a_rot``, ``cov_b_rot``, ``cov_a``, ``cov_b``,
@@ -1232,6 +1263,12 @@ def run_decontamination(
     # ── Default return scaffold (all None for method-specific extras) ─────────
     result: dict = {
         "a_hat": None, "b_hat": None, "weights": None, "elapsed_s": None,
+        # How the corrected w(theta) is obtained from this result: "weights"
+        # (measure it with the per-galaxy weights, then subtract the
+        # over-correction bias of the same method on clean mocks) or "additive"
+        # (subtract the template cross terms built from a_hat and b_hat with
+        # correct_two_point_function).
+        "wtheta_route": "weights" if method.startswith("ISD-") else "additive",
         # MCMC-only
         "flat_chain": None, "sampler": None,
         "a_rot": None, "b_rot": None,
@@ -1257,9 +1294,11 @@ def run_decontamination(
         from .diagnostics import isd_template_significance
         from .model_selection import snr_preselect
 
+        # The "isd" ranking uses the bins of the ISD fit, as the null below does.
         pre = snr_preselect(delta_g_obs, delta_t,
                             method=preselect_method,
-                            n_top=preselect_n_top)
+                            n_top=preselect_n_top,
+                            n_bins=isd_n_bins, binning=isd_binning)
         selected = list(pre.selected_indices)
 
         if preselect_method == "isd" and preselect_p_threshold is not None:
@@ -1346,6 +1385,7 @@ def run_decontamination(
             fracdet=isd_fracdet,
             w_max=isd_w_max,
             bad_pixel_frac=isd_bad_pixel_frac,
+            extrapolation=isd_extrapolation,
         )
 
         a_hat = np.asarray(isd_res.a_hat, dtype=float)

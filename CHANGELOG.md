@@ -2,7 +2,36 @@
 
 ## [Unreleased]
 
+### Added
+
+- `measure_two_point_function(weights=)`: per-galaxy weights for the galaxy catalogue; the randoms stay unweighted.
+- `run_decontamination` returns `wtheta_route`: `"weights"` for the ISD methods, whose corrected w(θ) is measured with their weights and debiased on uncontaminated mocks, and `"additive"` for OLS, ElasticNet, MCMC-add and MCMC-comb, whose correction is `correct_two_point_function` on `a_hat` and `b_hat`.
+- `isd_template_significance(return_mocks=True)` returns the uncontaminated fields (`"mock_fields"`), so one null sets both the ISD stopping threshold and the over-correction bias.
+- `estimate_overcorrection_bias(w_fields=)` takes the correlation of the uncleaned mocks, which does not depend on the method and can be shared between methods.
+- `debias_two_point_function(scatter=, n_mocks=)` also returns the variance of the subtracted bias, `scatter² / n_mocks`.
+- `run_wtheta_recovery(null_fields=, debias_max_points=)` returns `w_debiased_<method>` and `bias_<method>` for the weighting methods; `run_simulation_tests.py` passes the ISD calibration null and prints the debiased residual.
+- `run_ls10_analysis.py --isd-debias-max-galaxies` (default 200 000): the galaxies at which the mock fields are correlated for the ISD bias.
+- `iterative_systematics_decontamination(extrapolation=)` and `run_decontamination(isd_extrapolation=)`: beyond the outermost bin centres the fitted curve is held constant (`"constant"`, the default and the previous behaviour) or continued along its tangent (`"linear"`).
+- `slurm/isd_validation.sh`: the ISD bin count (10 and 20) at NSIDE 128 and 256, at two surface densities, on the non-linear response grid.
+
+### Changed
+
+- ISD statistics bin by equal occupancy by default: `snr_template_ranking(method="isd")` and `isd_template_significance` now default to `binning="quantile"`, as `isd_marginal_fit`, `iterative_systematics_decontamination` and `run_decontamination` already did, and `snr_preselect` takes `binning` (default `"quantile"`).
+  Pass `binning="width"` for the previous equal-width ranking; `run_snr_preselection_demo.py` does, so `results_snr_preselection.rst` regenerates unchanged.
+- The pre-selection ranking of `run_decontamination` uses `isd_n_bins` and `isd_binning`, the bins of the ISD null it is thresholded against.
+- `run_ls10_analysis.py` measures the corrected w(θ) of ISD-1 and ISD-3 with their per-galaxy weights and subtracts the over-correction bias on the null that calibrated their threshold; `_wtheta_data.json` records the weighted w(θ), the bias and its scatter under `isd_wtheta`.
+  With `--figures-only`, which has no per-pixel weights, the ISD curves are not drawn.
+- The ISD rows of the LS10 summary tables give the number of steps, the stopping reason, the templates corrected and the floored pixels, read from `params.json`, which now records `preselect_indices`.
+
+### Fixed
+
+- The corrected w(θ) of ISD in `run_ls10_analysis.py` came from the linear projection `a_hat` through the additive template cross terms; on the LS10 grid ISD-3 reached `w_corr/w_obs = −39` at NSIDE 64 and −232 at NSIDE 32.
+- `run_ls10_analysis.py` calibrated the ISD-1 threshold on the Δχ² of a cubic fit, which is larger than that of the linear fit ISD-1 makes, so ISD-1 stopped early; each degree now has its own Δχ²₆₈, from the same realisations.
+- The ISD rows of the LS10 summary tables printed the ElasticNet columns (CV α, ℓ₁ ratio), which ISD does not have.
+
 ### Documentation
+
+- The ISD section of the methods page describes the two-point function of a weighting method, and states that `a_hat` is a diagnostic.
 
 - The tutorial notebooks form one course of twelve, in five parts: `01_contamination_basics` (new: one template, additive and multiplicative contamination, least squares, weights, under- and over-correction, chance correlation); `02_halo_bias_and_contamination` (new: Figs. 2 and 3 of the technical paper on the Uchuu halo counts, which ship in `docs/notebooks/data/`); `03_fitting_methods` (formerly `01_quickstart`, without the null and the likelihood-ratio test); `04_calibrated_statistics` (with the over-correction bias of w(θ)); `05_nonlinear_responses_isd`; `06_survey_templates` (formerly `05_zenodo_templates`, with the correlations of twelve maps of the template record); `07_glass_pipeline` (formerly `08_glass_pipeline`); `08_ls10_bgs_galaxies` (new, replaces `02_catalogues_to_weights`: the LS10 BGS sample with log M* ≥ 11 of doi:10.5281/zenodo.15111974); `09_rema_dr11_clusters` (new: the rema DR11 clusters of doi:10.5281/zenodo.24556115 against depth); `10_star_masks` and `11_using_star_masks` (formerly 06 and 07); `12_correction_budget` (new: Fig. 4 of the technical paper, then whether a contamination of the samples of 08 and 09 is detectable, worth correcting, and how precisely). Each ends on the catalogues and papers it uses, with Zenodo DOIs and ADS links.
 - The README section "Tutorial notebooks" gives what each notebook teaches, the data it reads, its run time, the three environment variables that point to the Zenodo records, and the commands to download the data and run the notebooks.

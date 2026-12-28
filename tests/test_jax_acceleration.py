@@ -109,7 +109,8 @@ def test_isd_significance_jax_matches_numpy(field, order, use_fracdet):
     if use_fracdet:
         fracdet = np.random.default_rng(0).uniform(0.5, 1.0, dg.shape[0])
     jax_snr = snr_template_ranking(dg, dt, method="isd", n_bins=10,
-                                   poly_order=order, fracdet=fracdet)
+                                   poly_order=order, fracdet=fracdet,
+                                   binning="width")
     np_snr = _numpy_isd_fit(dg, dt, n_bins=10, poly_order=order, fracdet=fracdet)[0]
     assert np.allclose(jax_snr, np_snr, rtol=1e-6, atol=1e-6)
     # identical template ranking

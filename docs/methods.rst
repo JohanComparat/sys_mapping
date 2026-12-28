@@ -833,10 +833,40 @@ Reported amplitude
 
 summed over the steps that selected template :math:`i`, so that :math:`\sum_i \hat a_i t_i`
 reproduces the removed contamination; ``b_hat`` is zero.
+It is a diagnostic: the two-point function of ISD is not built from it (see below).
 The polynomial coefficients are kept in ``steps``.
 The projection is reported because equal-occupancy bin centres of a skewed template span a narrow
 range and make the cubic coefficients large: on an uncontaminated GLASS field one accepted step
 returned :math:`c = (0.026, 0.681, 3.343, 4.365)`, while the projection is :math:`6\times10^{-4}`.
+
+Two-point function
+~~~~~~~~~~~~~~~~~~
+
+ISD is a weighting method, so its corrected :math:`w(\theta)` is measured with the weights
+(``run_decontamination(...)["wtheta_route"] == "weights"``).
+Each galaxy carries the weight of its pixel, and the over-correction bias, the mean change ISD makes
+to uncontaminated realisations, is subtracted (Weaverdyck et al. 2026, Eqs. 21–23):
+
+.. math::
+
+   \hat w_{\rm ISD}(\theta) = \hat w_{\rm weighted}(\theta) - b(\theta),
+   \qquad
+   b(\theta) = \frac{1}{N}\sum_{k=1}^{N}
+     \left[\tilde w\left(w_k\,(1+\delta_k) - 1\right) - \tilde w(\delta_k)\right],
+
+with :math:`\delta_k` the :math:`N` uncontaminated GLASS fields that calibrate the stopping threshold,
+:math:`w_k` the ISD weights fitted on each of them, and :math:`\tilde w` the KK correlation of a field
+at the galaxy positions, over the bins of :math:`\hat w`.
+:func:`~sys_mapping.correction.estimate_overcorrection_bias` computes :math:`b`, and
+:func:`~sys_mapping.correction.debias_two_point_function` subtracts it and returns the variance of the
+subtracted mean, :math:`s^2/N` with :math:`s` the scatter across realisations.
+:func:`~sys_mapping.diagnostics.isd_template_significance` returns the realisations with
+``return_mocks=True``, so one null sets both the threshold and the bias.
+
+The other methods subtract the template cross terms built from ``a_hat`` and ``b_hat``
+(:func:`~sys_mapping.correction.correct_two_point_function`).
+For ISD that route linearises the fitted curve, and on the LS10 templates at NSIDE 32 and 64 it
+returned :math:`w_{\rm corr}/w_{\rm obs}` down to :math:`-232` at large separations.
 
 Linear against cubic
 ~~~~~~~~~~~~~~~~~~~~

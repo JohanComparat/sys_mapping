@@ -564,3 +564,36 @@ class TestCalibratedTemplateSignificance:
             null = null[:4]
         with pytest.raises(ValueError):
             sm.calibrated_template_significance(d, t, null)
+
+
+class TestIsdBinningDefaults:
+    """Every ISD statistic bins by equal occupancy unless told otherwise."""
+
+    @pytest.mark.parametrize("func,name", [
+        ("sys_mapping.diagnostics.snr_template_ranking", "binning"),
+        ("sys_mapping.diagnostics.isd_template_significance", "binning"),
+        ("sys_mapping.diagnostics.isd_marginal_fit", "binning"),
+        ("sys_mapping.model_selection.snr_preselect", "binning"),
+        ("sys_mapping.regression.iterative_systematics_decontamination", "binning"),
+        ("sys_mapping.regression.run_decontamination", "isd_binning"),
+    ])
+    def test_default_is_quantile(self, func, name):
+        import importlib
+        import inspect
+        mod, attr = func.rsplit(".", 1)
+        sig = inspect.signature(getattr(importlib.import_module(mod), attr))
+        assert sig.parameters[name].default == "quantile"
+
+    def test_isd_significance_returns_mock_fields(self):
+        from sys_mapping import isd_template_significance
+        rng = np.random.default_rng(0)
+        n_pix = 12 * 16 ** 2
+        delta_t = rng.standard_normal((2, n_pix))
+        delta_g = 0.3 * delta_t[0] + 0.1 * rng.standard_normal(n_pix)
+        good = np.ones(n_pix, dtype=bool)
+        r = isd_template_significance(
+            delta_g, delta_t, good, nside=16, n_total=3000,
+            z_edges=np.array([0.0, 0.5]), nz=np.array([1000.0]),
+            n_mocks=3, seed=0, cl_amplitude=5e-4, return_mocks=True)
+        assert r["mock_fields"].shape == (3, n_pix)
+        assert np.all(np.isfinite(r["mock_fields"]))

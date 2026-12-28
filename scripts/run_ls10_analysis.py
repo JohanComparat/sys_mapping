@@ -192,6 +192,55 @@ def _subsample(lon, lat, k, n_max, seed=0):
     return lon[idx], lat[idx], k[idx]
 
 
+def isd_debiased_wtheta(result, method, ra_gal, dec_gal, ra_rand, dec_rand, gal_slot,
+                        delta_t, mock_fields=None, isd_kwargs=None, w_fields=None,
+                        max_points=200_000, wtheta_kw=None):
+    """Corrected w(theta) of a weighting method (ISD): weighted pairs, minus a mock bias.
+
+    The galaxies carry the weight of their pixel (``result["weights"]``; 1 outside
+    the fitted footprint) and w(theta) is measured with those pair weights.  The
+    over-correction bias is the mean change the same method makes to the
+    correlation of uncontaminated mock fields, measured as the KK correlation of
+    the field at (at most ``max_points``) galaxy positions, the estimator of the
+    template correlations, over the same bins.
+
+    Returns a dict with ``w_weighted``, ``w_corr`` (debiased), ``w_corr_err`` (the
+    one-sigma error of the subtracted mean), ``bias``, ``bias_scatter``,
+    ``n_mocks`` and ``w_fields`` (the KK of the raw mocks, reusable by the next
+    method).  Without ``mock_fields`` the bias is zero and ``n_mocks`` is 0.
+    """
+    wtheta_kw = {"min_sep": 0.5, "max_sep": 300.0, "nbins": 30, "sep_units": "arcmin",
+                 **(wtheta_kw or {})}
+    in_fp = gal_slot >= 0
+    w_pix = np.asarray(result["weights"], dtype=float)
+    w_gal = np.ones(len(ra_gal))
+    w_gal[in_fp] = w_pix[gal_slot[in_fp]]
+    _, w_weighted = sm.measure_two_point_function(
+        ra_gal, dec_gal, ra_rand, dec_rand, weights=w_gal, **wtheta_kw)
+    out = {"w_weighted": w_weighted, "n_mocks": 0, "w_fields": w_fields,
+           "bias": np.zeros_like(w_weighted), "bias_scatter": np.zeros_like(w_weighted)}
+    if mock_fields is None or len(mock_fields) < 2:
+        out.update(w_corr=w_weighted, w_corr_err=np.zeros_like(w_weighted))
+        return out
+
+    lon, lat, slot = _subsample(ra_gal[in_fp], dec_gal[in_fp], gal_slot[in_fp], max_points)
+    kk_kw = {k: wtheta_kw[k] for k in ("min_sep", "max_sep", "nbins", "sep_units")}
+
+    def w_est(field):
+        return sm.measure_kk_correlation_treecorr(lon, lat, field[slot], **kk_kw)[1]
+
+    if w_fields is None:
+        w_fields = np.array([w_est(f) for f in mock_fields])
+    bias, scatter = sm.estimate_overcorrection_bias(
+        mock_fields, delta_t, w_est, method=method, return_scatter=True,
+        w_fields=w_fields, **(isd_kwargs or {}))
+    w_corr, var = sm.debias_two_point_function(
+        w_weighted, bias, scatter=scatter, n_mocks=len(mock_fields))
+    out.update(w_corr=w_corr, w_corr_err=np.sqrt(var), bias=bias,
+               bias_scatter=scatter, n_mocks=len(mock_fields), w_fields=w_fields)
+    return out
+
+
 
 def null_overdensity_fields(n_mocks, nside, good_pix, n_total_footprint, z_edges, nz, seed,
                             *, rand_factor=2, k_start=0, cl_amplitude=None, cl_input=None,
@@ -728,6 +777,14 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
                 min_sep=0.5, max_sep=300.0, nbins=30, max_points=args.ct_max_galaxies)
             _all_wc_fo = {}
             for _mfo in _METHOD_FO:
+                if _mfo.startswith("ISD-"):
+                    # ISD's w(theta) is measured with its per-pixel weights and
+                    # debiased on mocks; the partial JSON has neither, and the
+                    # additive correction from a_hat overshoots.
+                    print(f"  {_mfo}: no per-pixel weights in --figures-only, "
+                          "so its w(θ) is not drawn; re-run without --figures-only.")
+                    _all_wc_fo[_mfo] = np.full_like(_w_obs_fo, np.nan)
+                    continue
                 _rfo = _all_mr_fo.get(_mfo, {})
                 _afo = np.asarray(_rfo.get("a_hat", np.zeros(n_sys)))
                 _bfo = np.asarray(_rfo.get("b_hat", np.zeros(n_sys)))
@@ -876,9 +933,10 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
     # ISD needs a mock-calibrated Delta chi^2_68 for its stopping rule; without
     # one the threshold is in raw Delta chi^2 units and the iteration keeps
     # re-selecting templates it has already corrected.  It is built here for the
-    # templates ISD fits, with a cubic fit on equal-occupancy bins; the pre-selection
-    # null ranks templates with a linear fit on equal-width bins, a different statistic.
-    _isd_chi2_68 = None
+    # templates ISD fits, on equal-occupancy bins, with the degree of each ISD
+    # method; the realisations are kept for the over-correction bias of w(theta).
+    _isd_chi2_68_by_method = {}
+    _isd_mock_fields = None
     if any(m in _methods_to_run for m in ("ISD-1", "ISD-3")):
         if args.isd_n_mocks > 0:
             from sys_mapping.diagnostics import isd_template_significance as _isd_sig_fn
@@ -894,9 +952,20 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
                 seed=0, rand_factor=2, n_jobs=args.preselect_n_jobs,
                 cl_input=null_cl_input, cl_amplitude=args.lrt_null_cl_amplitude,
                 draw=getattr(args, "null_draw", "pixel"),
+                return_mocks=True,
             )
-            _isd_chi2_68 = np.percentile(_isd_null["delta_chi2_mocks"], 68, axis=0)
-            print(f"  ISD chi2_68 = {np.array2string(_isd_chi2_68, precision=1)}")
+            _isd_mock_fields = _isd_null["mock_fields"]
+            # One threshold per degree, from the same realisations: the cubic
+            # Delta chi^2 has more freedom than the linear one, so a cubic null
+            # would set the ISD-1 threshold too high and under-correct.
+            for _m_isd in ("ISD-1", "ISD-3"):
+                _ord = int(_m_isd.split("-")[1])
+                _isd_chi2_68_by_method[_m_isd] = np.percentile(np.array([
+                    sm.snr_template_ranking(_f, delta_t_decontam, method="isd",
+                                            poly_order=_ord, binning="quantile")
+                    for _f in _isd_mock_fields]), 68, axis=0)
+                print(f"  {_m_isd} chi2_68 = "
+                      f"{np.array2string(_isd_chi2_68_by_method[_m_isd], precision=1)}")
 
     all_method_results = {}
     for _meth in _METHOD_ORDER:
@@ -910,7 +979,8 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
                 seed=42, progress=_meth.startswith("MCMC"),
                 sampler=args.sampler, n_chains=args.n_chains,
                 nuts_n_warmup=args.nuts_warmup, nuts_n_samples=args.nuts_samples,
-                isd_chi2_68=_isd_chi2_68, use_skewed=bool(getattr(args, "skewed", False)),
+                isd_chi2_68=_isd_chi2_68_by_method.get(_meth),
+                use_skewed=bool(getattr(args, "skewed", False)),
             )
             # Store pre-selection metadata in each method result
             if preselect:
@@ -1267,6 +1337,10 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
         "nside": nside,
         "n_sys": n_sys,
         "template_names": template_names,
+        # Indices into template_names of the templates the methods fitted (all of
+        # them without pre-selection); the ISD step records index this subset.
+        "preselect_indices": (None if _presel_indices is None
+                              else [int(i) for i in _presel_indices]),
         # The basis the amplitudes below are in.  An amplitude quoted without
         # it is not comparable between templates, let alone between runs.
         "template_basis": {
@@ -1349,8 +1423,37 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
     _R_ls10 = np.asarray(res_comb.get("R", np.eye(n_sys)))
     _all_w_corr_ls10 = {}
     _all_w_corr_err = {}
+    _isd_wtheta = {}
+    _isd_w_fields = None
     for _mls in _METHOD_ORDER_LS10:
         _rls = all_method_results.get(_mls, {})
+        if _rls.get("wtheta_route") == "weights" and _rls.get("weights") is not None:
+            # A weighting method: w(theta) from the weighted pairs, debiased on the
+            # null that calibrated its threshold.  Projecting its curve onto a
+            # linear a_hat and subtracting template cross terms overshoots.
+            print(f"  {_mls}: weighted w(θ), over-correction bias from "
+                  f"{0 if _isd_mock_fields is None else len(_isd_mock_fields)} mocks",
+                  flush=True)
+            try:
+                _iw = isd_debiased_wtheta(
+                    _rls, _mls, ra_gal, dec_gal, ra_rand, dec_rand, _gal_slot,
+                    delta_t_decontam, mock_fields=_isd_mock_fields,
+                    isd_kwargs={"isd_chi2_68": _isd_chi2_68_by_method.get(_mls)},
+                    w_fields=_isd_w_fields,
+                    max_points=args.isd_debias_max_galaxies)
+                _isd_w_fields = _iw["w_fields"]
+                _all_w_corr_ls10[_mls] = _iw["w_corr"]
+                _all_w_corr_err[_mls] = np.asarray(_iw["w_corr_err"]).tolist()
+                _isd_wtheta[_mls] = {k: np.asarray(_iw[k]).tolist()
+                                     for k in ("w_weighted", "bias", "bias_scatter")}
+                _isd_wtheta[_mls]["n_mocks"] = int(_iw["n_mocks"])
+                if _iw["n_mocks"] == 0:
+                    print(f"!! {_mls}: no null realisations (--isd-n-mocks 0), so "
+                          "w(θ) is weighted but not debiased", flush=True)
+            except Exception as _exc_iw:
+                print(f"  WARNING: {_mls} weighted w(θ) failed ({_exc_iw})", flush=True)
+                _all_w_corr_ls10[_mls] = np.full_like(w_obs, np.nan)
+            continue
         _a_ls = np.asarray(_rls.get("a_hat", np.zeros(n_sys)))
         if _a_ls.shape != (n_sys,):
             _a_ls = np.zeros(n_sys)
@@ -1404,6 +1507,10 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
         # w_obs is not included.
         "all_w_corr_err": _all_w_corr_err,
         "amplitude_covariance": _cov_source,
+        # The weighting methods: w(theta) with the weights, the subtracted
+        # over-correction bias and its scatter across mocks.  Their entry in
+        # all_w_corr_err is the error of the subtracted mean only.
+        "isd_wtheta": _isd_wtheta,
     }))
     print(f"w(θ) data saved: {_wdata_path}", flush=True)
 
@@ -1513,6 +1620,33 @@ def _format_method_stats_table(sample_id, nside, output_dir):
     return "\n".join(lines)
 
 
+def isd_summary_row(sid, nside, method_tag, output_dir, *, names=(), elapsed=0.0):
+    """One csv-table row of an ISD method: steps, stopping reason, templates, floors.
+
+    The step record is read from the sample's ``params.json`` in ``output_dir``;
+    step indices refer to the fitted (pre-selected) templates and are mapped back
+    to ``template_names`` through ``preselect_indices``.
+    """
+    isd, pre_idx = {}, None
+    names = list(names)
+    if output_dir is not None:
+        pf = Path(output_dir) / f"{sid}_NSIDE{nside:04d}_params.json"
+        if pf.exists():
+            pd_ = json.loads(pf.read_text())
+            isd = pd_.get("methods", {}).get(method_tag, {})
+            names = names or list(pd_.get("template_names", []))
+            pre_idx = pd_.get("preselect_indices")
+            elapsed = elapsed or isd.get("elapsed_s") or 0.0
+    sel = [int(st.get("template", -1)) for st in (isd.get("steps") or [])]
+    if pre_idx:
+        sel = [pre_idx[j] if 0 <= j < len(pre_idx) else -1 for j in sel]
+    sel_names = ", ".join(dict.fromkeys(
+        names[j] if 0 <= j < len(names) else str(j) for j in sel)) or "—"
+    return (f'   "{sid[:40]}", "{isd.get("n_steps", "—")}", '
+            f'"{isd.get("stopped_on", "—")}", "{sel_names[:60]}", '
+            f'"{isd.get("n_floored", "—")}", "{float(elapsed):.1f}"')
+
+
 def update_ls10_rst(method_tag: str, entries: list,
                     output_dir: str = None, nside: int = 64) -> None:
     """Append or replace a sentinel-bounded section in results_ls10.rst.
@@ -1554,7 +1688,10 @@ def update_ls10_rst(method_tag: str, entries: list,
             sig = sub.get("sigma", float("nan"))
             sa  = float(var_a[best]**0.5) if var_a and best < len(var_a) else float("nan")
             rows.append(f'   "{sid[:40]}", "{top[:30]}", "{ah:+.4f}", "{sa:.4f}", "{sig:.4f}", "{elapsed:.1f}"')
-        elif method_tag in ("ElasticNet", "ISD-1", "ISD-3"):
+        elif method_tag in ("ISD-1", "ISD-3"):
+            rows.append(isd_summary_row(sid, nside, method_tag, output_dir,
+                                        names=names, elapsed=elapsed))
+        elif method_tag == "ElasticNet":
             alpha = sub.get("cv_alpha", float("nan"))
             l1r   = sub.get("cv_l1_ratio", float("nan"))
             n_nz  = sum(1 for a in a_hat if abs(a) > 1e-8) if a_hat else 0
@@ -1600,7 +1737,10 @@ def update_ls10_rst(method_tag: str, entries: list,
     if method_tag == "OLS":
         header = '"Sample", "Top template", "a_hat", "sigma_a", "sigma_OLS", "t (s)"'
         widths = "40, 30, 10, 10, 12, 8"
-    elif method_tag in ("ElasticNet", "ISD-1", "ISD-3"):
+    elif method_tag in ("ISD-1", "ISD-3"):
+        header = '"Sample", "steps", "stopped on", "templates corrected", "floored pixels", "t (s)"'
+        widths = "40, 8, 12, 40, 10, 8"
+    elif method_tag == "ElasticNet":
         header = '"Sample", "Top template", "a_hat", "CV alpha", "CV l1_ratio", "N non-zero", "t (s)"'
         widths = "40, 30, 10, 12, 12, 12, 8"
     elif method_tag == "MCMC-add":
@@ -1987,6 +2127,9 @@ def main():
                         help="Number of GLASS mocks for ISD significance (default 100).")
     parser.add_argument("--preselect-n-jobs", type=int, default=1,
                         help="Parallel workers for the GLASS mock loop (default 1; -1 = all cores).")
+    parser.add_argument("--isd-debias-max-galaxies", type=int, default=200_000,
+                        help="Galaxies at which the mock fields are correlated for the ISD "
+                             "over-correction bias of w(theta) (default 200000).")
     parser.add_argument("--isd-n-mocks", type=int, default=30,
                         help="GLASS null realisations used to calibrate the ISD stopping "
                              "threshold when pre-selection has not already built one "

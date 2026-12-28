@@ -682,6 +682,8 @@ def run_wtheta_recovery(
     max_sep: float = 10.0,
     nbins: int = 10,
     method_kwargs: dict | None = None,
+    null_fields: np.ndarray | None = None,
+    debias_max_points: int = 200_000,
 ) -> dict:
     """Run full decontamination pipeline and return w(θ) at each stage.
 
@@ -718,6 +720,18 @@ def run_wtheta_recovery(
         need ``isd_chi2_68`` here: without it their stopping threshold is in raw
         :math:`\\Delta\\chi^2` units and the iteration does not stop where it
         should.
+    null_fields:
+        Uncontaminated mock overdensity fields on the footprint pixels of this
+        catalogue, shape ``(n_mocks, n_good_pix)``, for instance the
+        ``"mock_fields"`` of
+        :func:`~sys_mapping.diagnostics.isd_template_significance`.  When given,
+        each method whose ``wtheta_route`` is ``"weights"`` (ISD) also gets its
+        weighted w(θ) minus the over-correction bias of
+        :func:`~sys_mapping.correction.estimate_overcorrection_bias`, measured as
+        the KK correlation of the fields at (at most ``debias_max_points``)
+        galaxy positions.
+    debias_max_points:
+        Galaxies used for that correlation (default 200 000).
 
     Returns
     -------
@@ -727,6 +741,8 @@ def run_wtheta_recovery(
     - ``w_true``: w(θ) of clean catalog (truth)
     - ``w_contaminated``: w(θ) with WEIGHT_CONT applied
     - ``w_recovered_{method}``: w(θ) after decontamination for each method
+    - ``w_debiased_{method}``, ``bias_{method}``: with ``null_fields``, for the
+      weighting methods, the debiased w(θ) and the subtracted bias
     - ``params_{method}``: dict of recovered a_hat, b_hat
     - ``config``: the ``ContaminationConfig`` used
     - ``n_gal``, ``n_rand``: catalog sizes
@@ -779,6 +795,30 @@ def run_wtheta_recovery(
     phi_pix = np.radians(ra)
     pix_gal = hp.ang2pix(nside, theta_pix, phi_pix)
 
+    w_est = w_fields = None
+    if null_fields is not None:
+        from .correction import estimate_overcorrection_bias
+        from .utils import measure_kk_correlation_treecorr
+
+        null_fields = np.atleast_2d(np.asarray(null_fields, dtype=float))
+        slot = np.full(hp.nside2npix(nside), -1, dtype=np.int64)
+        slot[np.where(good_pixels)[0]] = np.arange(int(np.sum(good_pixels)))
+        if null_fields.shape[1] != int(np.sum(good_pixels)):
+            raise ValueError(
+                f"null_fields has {null_fields.shape[1]} pixels, the footprint "
+                f"{int(np.sum(good_pixels))}")
+        gslot = slot[pix_gal]
+        keep = np.where(gslot >= 0)[0]
+        if keep.size > debias_max_points:
+            keep = np.sort(np.random.default_rng(0).choice(
+                keep, int(debias_max_points), replace=False))
+        kk_ra, kk_dec, kk_slot = ra[keep], dec[keep], gslot[keep]
+
+        def w_est(field):
+            return measure_kk_correlation_treecorr(
+                kk_ra, kk_dec, np.asarray(field)[kk_slot],
+                min_sep=min_sep, max_sep=max_sep, nbins=nbins, sep_units="degrees")[1]
+
     method_kwargs = method_kwargs or {}
     for method in methods:
         kw = method_kwargs.get(method, method_kwargs)
@@ -804,6 +844,14 @@ def run_wtheta_recovery(
             min_sep=min_sep, max_sep=max_sep, nbins=nbins,
         )
         result[f"w_recovered_{method}"] = w_rec
+        if w_est is not None and res.get("wtheta_route") == "weights":
+            if w_fields is None:
+                w_fields = np.array([w_est(f) for f in null_fields])
+            bias = estimate_overcorrection_bias(
+                null_fields, delta_t_masked, w_est, method=method,
+                w_fields=w_fields, **kw)
+            result[f"bias_{method}"] = bias
+            result[f"w_debiased_{method}"] = w_rec - bias
         params = {
             "a_hat": res.get("a_hat"),
             "b_hat": res.get("b_hat"),
