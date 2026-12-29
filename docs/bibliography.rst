@@ -519,6 +519,7 @@ generating that null is the expensive part.  Masking reduces effective survey ar
   ``regression.run_decontamination``), with the per-step fit in
   ``diagnostics.isd_marginal_fit`` and the mock calibration of :math:`\Delta\chi^2_{68}` in
   ``diagnostics.isd_template_significance``.
+  Since version 1.6.0 it runs only when named; see :ref:`isd-status`.
 - ``regression.polynomial_ols_decontamination`` fits a multivariate polynomial in all
   templates at once; it is a separate method, not ISD.
 - Footprint masking diagnostics: **implemented** (``diagnostics.footprint_mask_diagnostics``).
@@ -693,6 +694,8 @@ contamination model applies; it says less about a sample that is not.
   (``regression.iterative_systematics_decontamination``).
 - Over-correction debias: **implemented**
   (``correction.estimate_overcorrection_bias``, ``correction.debias_two_point_function``).
+  Applied to ISD at NSIDE 32 on the LS10 templates it does not bring the corrected
+  :math:`w(\theta)` within errors (:ref:`isd-wtheta-validation`).
 - Method-marginalised covariance: **implemented**
   (``covariance.method_marginalised_covariance``).
 - Residual null test: **implemented** as ``diagnostics.residual_template_correlation_test``:

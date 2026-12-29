@@ -125,6 +125,24 @@ The divergent region is not located.
 The work is to locate it from the divergent positions, then reparametrise or raise
 ``target_acceptance_rate`` (default 0.8) in :func:`~sys_mapping.nuts.run_nuts`.
 
+ISD two-point function
+~~~~~~~~~~~~~~~~~~~~~~
+
+Version 1.6.0 measures the :math:`w(\theta)` of ISD with its weights and subtracts the
+over-correction bias :math:`b(\theta)` of uncontaminated GLASS mocks (:ref:`isd-wtheta-validation`).
+That route failed its acceptance test at NSIDE 32 on the LS10 templates, so ISD runs only when
+named.
+On thirty contaminated fields ``ISD-1`` over-corrects at 3.3 and 8.2 deg by :math:`-1.6` to
+:math:`-2.8` standard errors of the mean at low and medium amplitude, and subtracting
+:math:`b \approx -0.002`, flat in :math:`\theta`, turns this into :math:`+1.2` to :math:`+2.1`.
+At high amplitude both degrees leave contamination at 0.82 deg (:math:`+3.8` to :math:`+9.9`
+standard errors after the debias).
+The field mean and a null carrying the fitted contamination are ruled out as causes; why the bias
+of the clean mocks over-subtracts is open.
+The work is to find that cause, then repeat the test at NSIDE 128 and 256 with
+``slurm/isd_validation.sh`` (below), which is prepared and has not been run.
+At CC-IN2P3 it needs an environment with ``glass`` and the LS10 DR10 templates at NSIDE 128 and 256, and its ``cd`` to the repository root fails under ``sbatch``.
+
 ISD bin count at high resolution
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

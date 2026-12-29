@@ -4,6 +4,7 @@ Simulation tests on GLASS and Uchuu mocks with LSDR10 systematics
 We injected contamination built from five LSDR10 imaging-systematic maps into two mock catalogues, corrected it with six decontamination methods, and compared the recovered angular correlation function :math:`w(\theta)` with that of the uncontaminated mock.
 We ran the test at NSIDE 64 and NSIDE 32 on one realisation (seed 0) per configuration; the metrics are in Tables 3 and 4 and the curves in the figures below.
 The figures and tables on this page come from cells ``simtests64`` (node dahu154, 2026-09-15 15:36–17:28, 1 h 52 min) and ``simtests32`` (node dahu155, 2026-09-15 15:36–16:32, 56 min) of campaign 20260915r on the GRICAD dahu cluster, each on 8 cores of an Intel Xeon Gold 5318Y, running ``sys_mapping`` 1.4.0 (commit 6f43dcc with the working-tree changes of 2026-09-15).
+Since version 1.6.0 ISD is not a default method; its status is given in :ref:`isd-status`.
 
 Mock catalogues
 ---------------

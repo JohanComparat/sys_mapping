@@ -12,7 +12,7 @@ for simulation-based validation:
 4. Injection: :func:`~sys_mapping.simulation.inject_systematics` computes the per-galaxy weights
    :math:`\texttt{WEIGHT\_CONT}(p) = (1+\delta_{\rm cont}(p))/(1+\delta_g(p))`.
 5. FITS input and output: :func:`~sys_mapping.simulation.save_simulation_catalog` and :func:`~sys_mapping.simulation.load_simulation_catalog`.
-6. Recovery: :func:`~sys_mapping.simulation.run_wtheta_recovery` measures the true, contaminated and recovered :math:`w(\theta)` for OLS, ISD-1 and ElasticNet.
+6. Recovery: :func:`~sys_mapping.simulation.run_wtheta_recovery` measures the true, contaminated and recovered :math:`w(\theta)` for the methods given, by default OLS and ElasticNet.
 
 .. automodule:: sys_mapping.simulation
    :members:

@@ -8,6 +8,7 @@ We fit 100 synthetic mocks of known contamination with the six methods of
 The run used sys_mapping 1.4.0 (commit ``6f43dcc`` plus the uncommitted working-tree changes of
 2026-09-15) in GRICAD dahu campaign 20260915r, cell ``mockanalysis`` (node dahu153, Intel Xeon
 Gold 5318Y, 8 cores), on 2026-09-15, and took 61 min.
+Since version 1.6.0 ISD is not a default method; its status is given in :ref:`isd-status`.
 
 Mocks and fits
 --------------

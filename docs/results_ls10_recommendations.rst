@@ -26,5 +26,5 @@ the multiplicative term.
    "11.5", "16", "0.9002", "0.020 (NSIDE 32)", "``WEIGHT_SYS``", "the NSIDE 32 likelihood ratio requires the multiplicative term (p = 0.020)"
 
 ``WEIGHT_SYS`` is ``WEIGHT_COMB``, the combined additive and multiplicative model.
-``WEIGHT_ISD3`` is recommended only where neither test finds contamination, following
+No weight is recommended where neither test finds contamination, following
 the break-even condition measured on :doc:`results_algorithm_characterisation`.

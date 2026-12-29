@@ -7,6 +7,7 @@ We tested Stage 1 with ``scripts/run_snr_preselection_demo.py`` on a simulation 
 templates are injected; every number below is in
 ``docs/_static/results_snr_preselection/summary.json``.
 The run used ``sys_mapping`` 1.4.0 (commit ``6f43dcc`` plus the uncommitted working-tree changes of 2026-09-15) on a laptop with an Intel Core i9-11900H on 2026-09-15, and took 0.5 min.
+Since version 1.6.0 ISD is not a default method; its status is given in :ref:`isd-status`.
 
 The ranking statistics of :func:`~sys_mapping.diagnostics.snr_template_ranking` are:
 

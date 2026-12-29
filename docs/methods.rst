@@ -51,7 +51,7 @@ p-value against ``n_mocks`` uncontaminated GLASS realisations on the footprint,
 
    p_i = \frac{1 + \#\{k : \Delta\chi^2_{k,i} \ge \Delta\chi^2_i\}}{1 + n_{\rm mocks}}.
 
-``run_decontamination(..., preselect=True)`` ranks with ``preselect_method`` (default ``"isd"``)
+``run_decontamination(..., preselect=True)`` ranks with ``preselect_method`` (default ``"data"``)
 and computes these p-values on ``preselect_n_mocks`` (100) realisations with
 ``preselect_rand_factor`` (2) randoms per galaxy.
 It keeps the templates with :math:`p \le` ``preselect_p_threshold`` (0.05), or the top-ranked one
@@ -759,6 +759,19 @@ References:
 `Rodríguez-Monroy et al. 2022 <https://ui.adsabs.harvard.edu/abs/2022MNRAS.511.2665R/abstract>`_ (DES Y3);
 `Weaverdyck et al. 2026 <https://arxiv.org/abs/2601.14484>`_ (DES Y6, Sec. III B).
 
+.. _isd-status:
+
+Status
+~~~~~~
+
+Since version 1.6.0, ISD runs only when named, as in ``run_decontamination("ISD-3", ...)`` or
+``--methods ISD-1``.
+No default method set includes it (``simulation.DEFAULT_METHODS`` is OLS and ElasticNet), the
+pre-selection defaults to ``preselect_method="data"``, and the LS10 recommendations name no ISD
+weight.
+Its corrected :math:`w(\theta)` failed the acceptance test on GLASS mocks
+(:ref:`isd-wtheta-validation`), so ISD is not recommended for a two-point analysis.
+
 .. _isd-statistic:
 
 Algorithm
@@ -867,6 +880,78 @@ The other methods subtract the template cross terms built from ``a_hat`` and ``b
 (:func:`~sys_mapping.correction.correct_two_point_function`).
 For ISD that route linearises the fitted curve, and on the LS10 templates at NSIDE 32 and 64 it
 returned :math:`w_{\rm corr}/w_{\rm obs}` down to :math:`-232` at large separations.
+
+.. _isd-wtheta-validation:
+
+Validation of the two-point function
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+We tested the debiased :math:`w(\theta)` at NSIDE 32 on the five LS10 DR10 templates, over the
+footprint of the Uchuu mock ``MOCK_VLIM_ANY_10.65_Mstar_12.0_0.05_z_0.26_N_0923373``.
+Thirty uncontaminated GLASS fields with the matched spectrum of the LS10 sample with
+:math:`\log M_* \ge 10.5` set :math:`\Delta\chi^2_{68}` and :math:`b(\theta)`.
+Thirty independent fields were contaminated on all five templates with six responses of
+:func:`~sys_mapping.simulation.make_response_grid`, then corrected.
+:math:`\tilde w` is measured at :math:`100\,000` galaxy positions in ten bins from 0.1 to 10 deg.
+The table below gives the mean error of the corrected :math:`w(\theta)` over the thirty fields, in
+units of its standard error, at 0.82, 3.3 and 8.2 deg.
+
+.. list-table:: Mean error over thirty fields, in standard errors, at 0.82, 3.3 and 8.2 deg.
+   :header-rows: 1
+   :widths: 20 20 20 20 20
+
+   * - Response
+     - ``ISD-1`` weighted
+     - ``ISD-1`` debiased
+     - ``ISD-3`` weighted
+     - ``ISD-3`` debiased
+   * - low, linear
+     - −2.2, −2.7, −2.7
+     - +2.1, +2.1, +2.1
+     - −0.8, −1.6, −1.1
+     - −1.7, +1.5, +1.7
+   * - medium, linear
+     - +0.7, −1.6, −2.1
+     - +3.4, +1.7, +1.4
+     - +1.7, −0.9, −1.6
+     - +1.5, +1.8, +0.9
+   * - medium, tanh
+     - +0.4, −2.4, −2.8
+     - +3.6, +1.5, +1.2
+     - +1.5, −0.6, −1.2
+     - +1.4, +2.1, +1.3
+   * - high, linear
+     - +4.6, −0.8, −1.4
+     - +7.2, +2.5, +2.0
+     - +3.9, +1.8, −1.0
+     - +3.8, +4.0, +0.9
+   * - high, tanh
+     - +6.3, +0.1, −0.6
+     - +9.9, +3.8, +3.0
+     - +4.4, +0.1, −1.3
+     - +4.1, +1.9, +0.6
+   * - high, exp
+     - +6.5, +0.8, −2.2
+     - +7.4, +3.2, +0.6
+     - +7.4, +1.7, −1.8
+     - +7.2, +3.3, −0.0
+
+For ``ISD-1``, :math:`b(\theta)` lies between :math:`-0.0021` and :math:`-0.0013` from 0.13 to
+8.2 deg.
+At low and medium amplitude ``ISD-1`` over-corrects at 3.3 and 8.2 deg by :math:`-1.6` to
+:math:`-2.8` standard errors, and subtracting :math:`b` turns this into :math:`+1.2` to :math:`+2.1`.
+At high amplitude ``ISD-1`` leaves contamination at 0.82 deg, :math:`+4.6` to :math:`+6.5`
+standard errors, which the debias raises to :math:`+7.2` to :math:`+9.9`.
+For ``ISD-3``, :math:`b(\theta)` runs from :math:`+0.0033` at 0.13 deg to :math:`-0.0018` at
+2.1 deg.
+The debias lowers the mean absolute error of ``ISD-3``, in units of :math:`\max|w_{\rm true}| = 0.0834`,
+by 0.006 to 0.010 in five of the six responses and raises it from 0.006 to 0.017 for the low linear
+one; at high amplitude the error at 0.82 deg stays at :math:`+3.8` to :math:`+7.2` standard errors.
+Two causes are ruled out: normalising the cleaned fields by their mean at the galaxy positions
+changes :math:`b` by less than :math:`10^{-4}`, and clean fields carrying the curve ISD fitted on
+a contaminated catalogue give the same :math:`b` as the clean null.
+The test therefore fails, and why the bias of the clean mocks over-subtracts is open
+(:doc:`roadmap`).
 
 Linear against cubic
 ~~~~~~~~~~~~~~~~~~~~

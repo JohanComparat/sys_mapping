@@ -20,6 +20,8 @@ These fluctuations correlate with *template maps*, HEALPix maps of the observing
   `Rodríguez-Monroy et al. 2022 <https://ui.adsabs.harvard.edu/abs/2022MNRAS.511.2665R/abstract>`_;
   `Weaverdyck et al. 2026 <https://arxiv.org/abs/2601.14484>`_).
   ``ISD-<d>`` selects any other degree.
+  Since version 1.6.0 ISD runs only when named and is not recommended for :math:`w(\theta)`
+  (see :ref:`isd-status`).
 * ``MCMC-add``: the exact Normal-Inverse-Gamma posterior of the additive model
   (`Berlfein et al. 2024 <https://arxiv.org/abs/2401.12293>`_).
 * ``MCMC-comb``: the posterior of the combined additive and multiplicative model,
@@ -327,9 +329,9 @@ Each galaxy receives the weight of its pixel; galaxies outside the fitted footpr
    * - ``WEIGHT_ENET``
      - ElasticNet
    * - ``WEIGHT_ISD1``
-     - ISD, degree 1
+     - ISD, degree 1, only when ISD ran
    * - ``WEIGHT_ISD3``
-     - ISD, degree 3
+     - ISD, degree 3, only when ISD ran
    * - ``WEIGHT_ADD``
      - MCMC-add
    * - ``WEIGHT_COMB``
@@ -355,10 +357,10 @@ LS10 analysis script
 3. Maps.
    Galaxies (weighted by ``WEIGHT_COMP`` when present) and randoms are pixelised, the overdensity is computed, and the templates are standardised on the footprint (``--no-footprint-standardise`` keeps the load-time normalisation).
 4. Optional pre-selection (``--preselect``).
-5. ISD threshold.
-   :math:`\Delta\chi^2_{68}` is measured on ``--isd-n-mocks`` uncontaminated realisations with a cubic, equal-occupancy fit, unless pre-selection already produced it.
+5. ISD threshold, when ISD runs.
+   :math:`\Delta\chi^2_{68}` is measured for each degree on the same ``--isd-n-mocks`` uncontaminated realisations, with equal-occupancy bins, and the realisations are kept for the over-correction bias of :math:`w(\theta)`.
 6. Fits.
-   ``run_decontamination`` runs OLS, ElasticNet, ISD-1, ISD-3, MCMC-add and MCMC-comb in that order, or the subset given by ``--only-methods``.
+   ``run_decontamination`` runs OLS, ElasticNet, MCMC-add and MCMC-comb in that order, or the methods given by ``--only-methods``, which is how ISD-1 and ISD-3 are run.
    Without MCMC-comb the script writes the partial JSON and stops; with it, amplitudes from earlier partial files fill the methods not run.
 7. Calibrated significance on ``--significance-n-mocks`` realisations.
 8. Likelihood ratio.

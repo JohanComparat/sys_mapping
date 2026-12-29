@@ -247,11 +247,11 @@ Command-line options
      - Skew-normal likelihood for the combined model
    * - ``--preselect``
      - off
-     - Template pre-selection, with ``--preselect-method`` (``isd``),
+     - Template pre-selection, with ``--preselect-method`` (``data``),
        ``--preselect-n-top``, ``--preselect-p-threshold`` (0.05),
        ``--preselect-n-mocks`` (100), ``--preselect-n-jobs`` (1)
    * - ``--only-methods``
-     - all
+     - all but ISD-1 and ISD-3
      - Subset of methods, e.g. ``OLS ElasticNet``
    * - ``--ct-max-galaxies``
      - 1 000 000
@@ -310,9 +310,9 @@ The FITS table holds one column per method and ``WEIGHT_SYS``:
    * - ``WEIGHT_ENET``
      - ElasticNet
    * - ``WEIGHT_ISD1``
-     - ISD, degree 1
+     - ISD, degree 1, only when ISD ran
    * - ``WEIGHT_ISD3``
-     - ISD, degree 3
+     - ISD, degree 3, only when ISD ran
    * - ``WEIGHT_ADD``
      - MCMC additive model
    * - ``WEIGHT_COMB``

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Documentation
+
+- The methods page states the status of ISD in version 1.6.0 (run only when named, not recommended for w(θ)) and gives the failed validation of its debiased w(θ) at NSIDE 32 on the LS10 templates; the roadmap, overview, LS10 pipeline, bibliography and recommendations pages follow, and the results pages run with 1.4.0 and earlier point to that status.
+
 ## [1.6.0] — 2026-12-29
 
 This release measures the ISD two-point function from the weights with a debias on uncontaminated mocks, and takes ISD out of the defaults, the README and the tutorials; the ISD code stays and runs when named.

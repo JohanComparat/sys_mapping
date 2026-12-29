@@ -15,6 +15,7 @@ NumPy only).
 and campaign M, tags 20260906m and 20260907m (1.2.0, dahu, 2026-09-06 to 09-07).
 :ref:`char-crossterms` comes from the LS10 amplitudes of campaign P, tag 20260912p (1.2.0, dahu,
 2026-09-11 to 09-12), evaluated with 1.4.0 on a laptop on 2026-09-15.
+Since version 1.6.0 ISD is not a default method; its status is given in :ref:`isd-status`.
 
 .. contents:: On this page
    :local:
