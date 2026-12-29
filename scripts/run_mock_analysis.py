@@ -9,10 +9,11 @@ compute_sys_weights.py and measures:
 Each mock is expected to be a FITS file with columns RA, DEC, and optionally
 A_TRUE_i / B_TRUE_i (injected contamination parameters) for recovery tests.
 
-All six methods run through ``sm.run_decontamination``: MCMC-add is the exact
+OLS, ElasticNet, MCMC-add and MCMC-comb run by default (ISD-1, ISD-3 with
+``--methods``), all through ``sm.run_decontamination``: MCMC-add is the exact
 analytic posterior and MCMC-comb BlackJAX NUTS (``sampler="auto"``).  The
-likelihood ratio is taken between the additive and combined maxima.  In
-synthetic mode the ISD stopping rule is calibrated per template and polynomial
+likelihood ratio is taken between the additive and combined maxima.  When ISD
+runs in synthetic mode, its stopping rule is calibrated per template and polynomial
 order on uncontaminated mocks from the same generator.
 
 Usage
@@ -100,7 +101,7 @@ def make_synthetic_mock(nside, templates, a_true, b_true, n_mean=30, seed=0):
 
 # ── Per-mock analysis ──────────────────────────────────────────────────────
 
-_MOCK_METHODS = ["OLS", "ElasticNet", "ISD-1", "ISD-3", "MCMC-add", "MCMC-comb"]
+_MOCK_METHODS = ["OLS", "ElasticNet", "MCMC-add", "MCMC-comb"]
 
 
 def calibrate_isd(nside, templates, n_mean, n_mocks, orders=(1, 3)):
@@ -471,6 +472,7 @@ def write_summary(results, n_sys, template_names, outdir, nside=64):
 # ── Main ───────────────────────────────────────────────────────────────────
 
 def main():
+    global _MOCK_METHODS
     parser = argparse.ArgumentParser(
         description="Validate sys_mapping on mock galaxy catalogs.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
@@ -504,11 +506,16 @@ def main():
                              "synthetic mode (0 leaves it uncalibrated).")
     parser.add_argument("--n-mean", type=int, default=30,
                         help="Mean galaxies per pixel (synthetic mode).")
+    parser.add_argument("--methods", nargs="+", default=None,
+                        help="Methods to run (default: OLS ElasticNet MCMC-add MCMC-comb; "
+                             "ISD-1, ISD-3 on request).")
     parser.add_argument("--output-dir", default="results/mock_analysis/")
     parser.add_argument("--resume", action="store_true",
                         help="Synthetic mode: reuse the per-mock JSON already in --output-dir "
                              "and fit only the mocks without one.")
     args = parser.parse_args()
+    if args.methods:
+        _MOCK_METHODS = list(args.methods)
 
     outdir = Path(args.output_dir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -550,7 +557,7 @@ def main():
 
     if args.synthetic:
         isd_chi2_68 = None
-        if args.isd_n_mocks > 0:
+        if args.isd_n_mocks > 0 and any(m.startswith("ISD") for m in _MOCK_METHODS):
             print(f"Calibrating the ISD stopping rule on {args.isd_n_mocks} uncontaminated mocks ...")
             isd_chi2_68 = calibrate_isd(args.nside, templates, args.n_mean, args.isd_n_mocks)
             for name, c68 in isd_chi2_68.items():

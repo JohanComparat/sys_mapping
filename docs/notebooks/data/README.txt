@@ -24,5 +24,5 @@ The counts were measured by scripts/plot_pedagogy_bias_broadening.py
 colossus (Diemer 2018) in the Planck 2015 cosmology, so that the notebooks
 need neither the lightcone (18 GB) nor colossus.
 Used by docs/notebooks/02_halo_bias_and_contamination.ipynb and
-docs/notebooks/12_correction_budget.ipynb; Figs. 2-4 of the sys_mapping
+docs/notebooks/11_correction_budget.ipynb; Figs. 2-4 of the sys_mapping
 technical paper (Comparat, in prep., Sect. 3).

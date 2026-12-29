@@ -33,11 +33,12 @@ Fixed 7 templates (synth_0..6); vary how many are multiplicative vs additive:
 
 Methods
 -------
-  OLS, ElasticNet, ISD-1, ISD-3, MCMC-additive, MCMC-combined
+  OLS, ElasticNet, MCMC-additive, MCMC-combined by default; ISD-1, ISD-3 with
+  ``--methods``.
 
-All six run through ``sm.run_decontamination``.  MCMC-add is the exact analytic
-posterior and MCMC-comb BlackJAX NUTS (``sampler="auto"``).  The ISD stopping
-rule is calibrated per template and polynomial order on uncontaminated mocks
+All run through ``sm.run_decontamination``.  MCMC-add is the exact analytic
+posterior and MCMC-comb BlackJAX NUTS (``sampler="auto"``).  When ISD runs, its
+stopping rule is calibrated per template and polynomial order on uncontaminated mocks
 drawn by ``make_mock`` with every amplitude zero.
 
 Output per configuration
@@ -85,7 +86,7 @@ AMPLITUDE = 0.10          # injected |a_i| and |b_i| per active template
 SIGMA_G = 0.5             # lognormal field width
 N_MEAN = 50               # mean galaxies per pixel
 
-ALL_METHODS = ["OLS", "ElasticNet", "ISD-1", "ISD-3", "MCMC-add", "MCMC-comb"]
+ALL_METHODS = ["OLS", "ElasticNet", "MCMC-add", "MCMC-comb"]
 FAST_METHODS = ["OLS", "MCMC-comb"]
 
 METHOD_COLORS = {
@@ -441,7 +442,10 @@ def main():
                              "(0 leaves it uncalibrated).")
     parser.add_argument("--seed",      type=int, default=42)
     parser.add_argument("--fast", action="store_true",
-                        help="Run only OLS and MCMC-comb (skips ElasticNet/ISD).")
+                        help="Run only OLS and MCMC-comb (skips ElasticNet).")
+    parser.add_argument("--methods", nargs="+", default=None,
+                        help="Methods to run (default: OLS ElasticNet MCMC-add MCMC-comb; "
+                             "ISD-1, ISD-3 on request).")
     parser.add_argument("--tier2-only", action="store_true",
                         help="Skip Tier 1 and run only Tier 2 (mixed contamination, 7 templates).")
     parser.add_argument("--output-dir", default="results/systematic_tests/")
@@ -451,7 +455,7 @@ def main():
     (outdir / "histograms").mkdir(parents=True, exist_ok=True)
 
     nside = args.nside
-    methods = FAST_METHODS if args.fast else ALL_METHODS
+    methods = args.methods or (FAST_METHODS if args.fast else ALL_METHODS)
 
     print(f"NSIDE={nside}, methods={methods}")
     print(f"Output: {outdir}")

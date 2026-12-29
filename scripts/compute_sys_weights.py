@@ -297,6 +297,9 @@ def write_all_method_weights(
     n_sys = templates.shape[0]
     cols = []
     for meth in _METHOD_ORDER_FITS:
+        # A method that did not run (ISD by default) gets no column.
+        if meth.startswith("ISD") and meth not in all_method_results:
+            continue
         param_key, col_name = _METHOD_COL[meth]
         res = all_method_results.get(meth, {})
         p = np.asarray(res.get(param_key, np.zeros(n_sys)))

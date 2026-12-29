@@ -1,7 +1,7 @@
 Pedagogy of decontamination
 ===========================
 
-The notebooks :doc:`notebooks/02_halo_bias_and_contamination` and :doc:`notebooks/12_correction_budget`
+The notebooks :doc:`notebooks/02_halo_bias_and_contamination` and :doc:`notebooks/11_correction_budget`
 reproduce the three figures of this page from the *Uchuu* counts shipped with the repository, and
 apply the correction budget to the galaxy and cluster samples of the tutorials.
 

@@ -609,7 +609,7 @@ def _plot_wtheta_figure(theta_arcmin, w_obs, all_w_corr, sample_id, nside, n_gal
 def run_sample(sample_id, data_file, rand_file, templates, template_names,
                nside, n_walkers, n_steps, n_burn, output_dir, args,
                only_methods=None, force=False, figures_only=False,
-               preselect=False, preselect_method="isd", preselect_n_top=None,
+               preselect=False, preselect_method="data", preselect_n_top=None,
                preselect_p_threshold=0.05, preselect_n_mocks=100):
     import matplotlib.pyplot as plt
 
@@ -726,6 +726,8 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
             ("MCMC-add",   "a_hat", "WEIGHT_ADD"),
             ("MCMC-comb",  "b_hat", "WEIGHT_COMB"),
         ]:
+            if _mw_fo.startswith("ISD") and _mw_fo not in _all_mr_fo:
+                continue
             _rw_fo = _all_mr_fo.get(_mw_fo, {})
             _pw_fo = np.asarray(_rw_fo.get(_pk_fo, np.zeros(n_sys)))
             if _pw_fo.shape != (n_sys,):
@@ -882,7 +884,9 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
 
     # ── All-methods inference (fastest → slowest) ─────────────────────────
     _METHOD_ORDER = ["OLS", "ElasticNet", "ISD-1", "ISD-3", "MCMC-add", "MCMC-comb"]
-    _methods_to_run = set(_METHOD_ORDER) if only_methods is None else set(only_methods)
+    # ISD runs only on request (--only-methods ISD-1 ISD-3 ...).
+    _methods_to_run = (set(_METHOD_ORDER) - {"ISD-1", "ISD-3"} if only_methods is None
+                       else set(only_methods))
     _partial_mode   = "MCMC-comb" not in _methods_to_run
 
     # Pre-selection: run once, then pass pre-filtered delta_t to each method
@@ -1292,6 +1296,9 @@ def run_sample(sample_id, data_file, rand_file, templates, template_names,
     pix_gal = hp.ang2pix(nside, np.radians(90 - dec_gal), np.radians(ra_gal))
     fits_cols = []
     for _mw, _pk, _cn in _METHOD_COL_W:
+        # A method that did not run (ISD by default) gets no column.
+        if _mw.startswith("ISD") and _mw not in all_method_results:
+            continue
         _wm = method_weight_map(all_method_results.get(_mw, {}), good_pix, n_pix,
                                 label=f"{_mw}->{_cn}")
         _wg = np.where(good_pix[pix_gal], _wm[pix_gal], 1.0)
@@ -2104,7 +2111,7 @@ def main():
                         help="Output directory for weights, params, and plots.")
     parser.add_argument("--only-methods", nargs="+", metavar="METHOD", default=None,
                         help="Run only these methods (e.g. --only-methods OLS ElasticNet). "
-                             "Default: all methods. When MCMC-comb is absent only partial "
+                             "Default: all methods except ISD-1 and ISD-3. When MCMC-comb is absent only partial "
                              "results are saved and the RST is updated with a summary.")
     parser.add_argument("--force", action="store_true",
                         help="Re-run samples even if partial/full result JSON already exists.")
@@ -2114,10 +2121,11 @@ def main():
                              "partial JSON files.")
     # Pre-selection
     parser.add_argument("--preselect", action="store_true",
-                        help="Run ISD-based SNR pre-selection before decontamination.")
-    parser.add_argument("--preselect-method", default="isd",
+                        help="Run SNR pre-selection before decontamination.")
+    parser.add_argument("--preselect-method", default="data",
                         choices=["data", "template", "isd"],
-                        help="SNR ranking method for pre-selection (default: isd).")
+                        help="SNR ranking method for pre-selection (default: data; "
+                             "with data or template pass --preselect-n-top).")
     parser.add_argument("--preselect-n-top", type=int, default=None,
                         help="Keep only the top-K templates; None keeps all passing the "
                              "p-value threshold.")

@@ -49,7 +49,7 @@ def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--nside", type=int, default=64, help="HEALPix NSIDE for maps (default 64)")
     p.add_argument("--n-glass", type=int, default=1_000_000, help="Target galaxy count for GLASS mock")
-    p.add_argument("--methods", nargs="+", default=["OLS", "ISD-1", "ElasticNet"],
+    p.add_argument("--methods", nargs="+", default=["OLS", "ElasticNet"],
                    choices=["OLS", "ISD-1", "ElasticNet", "MCMC-add", "MCMC-comb"])
     p.add_argument("--output-dir", default="data/simulations_glass", help="Output directory")
     p.add_argument("--syst-dir", default=_DEFAULT_SYST_DIR)

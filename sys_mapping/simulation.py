@@ -72,7 +72,7 @@ DEFAULT_MAP_NAMES: list[str] = [
 # Contamination amplitude magnitudes for each level
 LEVELS: dict[str, float] = {"low": 0.02, "medium": 0.05, "high": 0.10}
 
-DEFAULT_METHODS: list[str] = ["OLS", "ISD-1", "ElasticNet"]
+DEFAULT_METHODS: list[str] = ["OLS", "ElasticNet"]
 
 
 # ── Data structures ────────────────────────────────────────────────────────────

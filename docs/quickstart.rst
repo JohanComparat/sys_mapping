@@ -34,21 +34,6 @@ The methods
      - additive
      - L1+L2-penalised :math:`a_i`, 5-fold cross-validation (scikit-learn)
      - 0.1–1 s
-   * - ISD-1
-     - `Rodríguez-Monroy et al. 2025 <https://arxiv.org/abs/2509.07943>`_
-     - per-template response
-     - degree-1 polynomial in one template's value, iterated over templates
-     - 0.1–1 s
-   * - ISD-3
-     - `Rodríguez-Monroy et al. 2025 <https://arxiv.org/abs/2509.07943>`_
-     - per-template response
-     - degree-3 polynomial in one template's value, iterated over templates
-     - 0.1–1 s
-   * - ISD-<n>
-     - `Rodríguez-Monroy et al. 2025 <https://arxiv.org/abs/2509.07943>`_
-     - per-template response
-     - degree-:math:`n` polynomial, any :math:`n \ge 1` (e.g. ``"ISD-2"``)
-     - 0.1–1 s
    * - MCMC-add
      - `Berlfein et al. 2024 <https://arxiv.org/abs/2401.12293>`_
      - additive
@@ -65,8 +50,7 @@ compilation, as measured in :doc:`notebooks/03_fitting_methods`.
 ``sampler="emcee"`` selects the emcee sampler for either MCMC method instead.
 
 Each method returns per-pixel weights, clipped to :math:`[1/20, 20]`.
-OLS and ElasticNet return :math:`w(p) = 1/(1 + \sum_i \hat a_i t_i(p))`; ISD returns the
-product of its step weights :math:`\prod_j 1/(1 + \hat F_j(t_j(p)))`; both MCMC methods return
+OLS and ElasticNet return :math:`w(p) = 1/(1 + \sum_i \hat a_i t_i(p))`; both MCMC methods return
 :math:`w(p) = (1 + \delta_g^{\rm clean}(p))/(1 + \hat\delta_g(p))`, with
 :math:`\delta_g^{\rm clean}` from :func:`~sys_mapping.contamination.invert_contamination` at
 the fitted :math:`\hat a, \hat b`.
@@ -98,7 +82,7 @@ Tutorials
 
 The tutorials form one course in five parts, from a single template on a mock to real galaxy and
 cluster catalogues and to the question of how far a given dataset can be corrected.
-Notebooks 08 and 09 read catalogues from Zenodo, and fall back to a mock when they are not on
+Notebooks 07 and 08 read catalogues from Zenodo, and fall back to a mock when they are not on
 disc; the others run on synthetic mocks, on the public template maps, or on the *Uchuu* halo
 counts shipped in ``docs/notebooks/data/``, in about a minute each on a laptop CPU.
 
@@ -121,39 +105,35 @@ counts shipped in ``docs/notebooks/data/``, in about a minute each on a laptop C
        correction of strength :math:`k` restores it
    * - Methods
      - :doc:`notebooks/03_fitting_methods`
-     - Three templates on one mock: the six methods and ``ISD-2``, their weights, and the
-       two-point correction with its cross-template terms
+     - Three templates on one mock: the four methods, their weights, and the two-point
+       correction with its cross-template terms
    * -
      - :doc:`notebooks/04_calibrated_statistics`
      - Amplitude errors, template significance, residual correlation and likelihood-ratio test,
        each with and without a calibrated null, and the over-correction bias of :math:`w(\theta)`
-   * -
-     - :doc:`notebooks/05_nonlinear_responses_isd`
-     - Non-linear template responses, the marginal fit of ISD, and ISD-1, ISD-3 and OLS weights
-       against the truth
    * - Survey maps and real data
-     - :doc:`notebooks/06_survey_templates`
+     - :doc:`notebooks/05_survey_templates`
      - The template maps from Zenodo: the Legacy Surveys, dust, neutral hydrogen, infrared and
        Gaia DR4 maps, their correlations, and what the cross-template terms add to the correction
    * -
-     - :doc:`notebooks/07_glass_pipeline`
+     - :doc:`notebooks/06_glass_pipeline`
      - The pipeline end to end on a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps
    * -
-     - :doc:`notebooks/08_ls10_bgs_galaxies`
+     - :doc:`notebooks/07_ls10_bgs_galaxies`
      - The Legacy Surveys DR10 bright galaxies with :math:`\log_{10} M_* \ge 11` (Zenodo
        15111974): naive and calibrated significances, template selection with a held-out test,
        the fit, :math:`w(\theta)` with its over-correction bias, and the weight file
    * -
-     - :doc:`notebooks/09_rema_dr11_clusters`
+     - :doc:`notebooks/08_rema_dr11_clusters`
      - The rema galaxy clusters of the Legacy Surveys DR11 (Zenodo 24556115): cluster density
-       against depth in three redshift bins, its significance, OLS and ISD corrections
+       against depth in three redshift bins, its significance, least-squares and combined-fit corrections
    * - Masks
-     - :doc:`notebooks/10_star_masks`, :doc:`notebooks/11_using_star_masks`
+     - :doc:`notebooks/09_star_masks`, :doc:`notebooks/10_using_star_masks`
      - Masking radii around stars measured from the galaxies, and the mask from FITS files to a
        veto column and a HEALPix map of the unmasked fraction
    * - Budget
-     - :doc:`notebooks/12_correction_budget`
-     - Fig. 4 of the technical paper, then the budget of the samples of 08 and 09: whether a
+     - :doc:`notebooks/11_correction_budget`
+     - Fig. 4 of the technical paper, then the budget of the samples of 07 and 08: whether a
        contamination is detectable, whether correcting it pays, and how precise the correction
        must be
 

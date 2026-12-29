@@ -8,7 +8,7 @@
 [![Templates DOI](https://img.shields.io/badge/templates-10.5281%2Fzenodo.24600373-blue)](https://doi.org/10.5281/zenodo.24600373)
 
 `sys_mapping` takes a galaxy overdensity map and templates (HEALPix maps of the observing conditions, extinction, stellar density, ...), and returns per-galaxy weights and the angular correlation function corrected with the full cross-template matrix.
-It pre-selects templates, fits the contamination with six methods, and calibrates every detection statistic of potential contamination against GLASS realisations of the galaxy field.
+It pre-selects templates, fits the contamination with four methods, and calibrates every detection statistic of potential contamination against GLASS realisations of the galaxy field.
 
 The templates are available on Zenodo, [doi:10.5281/zenodo.24600373](https://doi.org/10.5281/zenodo.24600373): Galactic dust (SFD, Planck), the cosmic infrared background (Planck GNILC, DIRBE), neutral hydrogen (HI4PI, LAB), Gaia DR4 star densities in bins of G and BP − RP (Gaia DR2 star counts up to version 1.4.6), and the observing conditions of the Legacy Surveys DR10 and DR11 south, as HEALPix maps in equatorial coordinates.
 [scripts/zenodo/make_package.py](scripts/zenodo/make_package.py) rebuilds that record from the original files.
@@ -16,7 +16,7 @@ The templates are available on Zenodo, [doi:10.5281/zenodo.24600373](https://doi
 Joint inference of multiplicative and additive systematics in galaxy clustering, after
 [Berlfein et al. 2024](https://arxiv.org/abs/2401.12293).
 
-To learn decontamination with the package, follow the twelve [tutorial notebooks](#tutorial-notebooks), from one template on a mock to real galaxy and cluster catalogues from Zenodo.
+To learn decontamination with the package, follow the eleven [tutorial notebooks](#tutorial-notebooks), from one template on a mock to real galaxy and cluster catalogues from Zenodo.
 
 ---
 
@@ -26,7 +26,6 @@ To learn decontamination with the package, follow the twelve [tutorial notebooks
 |---|---|
 | `"data"` | Pearson \|r\| between δ_g and each template |
 | `"template"` | Per-template least-squares \|t\| |
-| `"isd"` | ISD Δχ², with p-values from GLASS realisations |
 | `"peak"` | Peak of the cross pseudo-Cℓ over a noise proxy |
 
 `run_decontamination(..., preselect=True)` runs the pre-selection before the fit.
@@ -39,11 +38,6 @@ To learn decontamination with the package, follow the twelve [tutorial notebooks
 | ElasticNet | Additive | ℓ₁+ℓ₂-regularised regression, cross-validated | [Weaverdyck & Huterer 2021](https://arxiv.org/abs/2007.14499) |
 | MCMC-add | Additive | Exact Normal–Inverse-Gamma posterior | [Berlfein et al. 2024](https://arxiv.org/abs/2401.12293) |
 | MCMC-comb | Combined | BlackJAX NUTS with a dense mass matrix | [Berlfein et al. 2024](https://arxiv.org/abs/2401.12293) |
-| ISD-1 ⚠️ | Selection weight | Iterative Systematics Decontamination: marginal binned fits, one template at a time, linear | [Rodríguez-Monroy et al. 2026](https://arxiv.org/abs/2509.07943) |
-| ISD-3 ⚠️ | Selection weight | The same with a cubic marginal fit in one template's value | [Rodríguez-Monroy et al. 2026](https://arxiv.org/abs/2509.07943); [Weaverdyck et al. 2026](https://arxiv.org/abs/2601.14484) |
-| ISD-&lt;n&gt; ⚠️ | Selection weight | The same with a marginal polynomial of any degree n ≥ 1 (e.g. `"ISD-2"`), to sweep the degree | [Rodríguez-Monroy et al. 2026](https://arxiv.org/abs/2509.07943) |
-
-⚠️ The ISD methods are work in progress: their interface and results may still change.
 
 `--sampler emcee` selects the emcee ensemble sampler for the MCMC methods.
 
@@ -56,7 +50,6 @@ Realisations are Poisson counts per footprint pixel (`draw_null_overdensity`).
 |---|---|
 | Template significance and family-wise p-value | `calibrated_template_significance` |
 | Residual correlation with held-out templates | `residual_template_correlation_test` |
-| ISD stopping threshold | `isd_template_significance` |
 | Likelihood-ratio test, additive against combined | `likelihood_ratio_test(null_lambda=...)` with the null from `lrt_from_maxima` |
 
 The Wilks χ² p-value assumes independent pixels, which the clustered field violates, so it is overconfident.
@@ -73,7 +66,7 @@ Template maps (LS10, Gaia, dust, ...)  Zenodo doi:10.5281/zenodo.24600373, scrip
 Galaxy and random catalogues ─► pixelise, overdensity, resolution by occupancy
         │
         ▼
-Pre-selection (optional) ─► six methods ─► calibrated significance, LRT, residual test
+Pre-selection (optional) ─► four methods ─► calibrated significance, LRT, residual test
         │
         ▼
 Per-galaxy weights (FITS) + w(θ) corrected with the full template correlation matrix
@@ -87,18 +80,13 @@ import sys_mapping as sm
 
 result = sm.run_decontamination(
     "OLS", delta_g, delta_t,
-    preselect=True, preselect_method="isd",
-    preselect_n_mocks=100, preselect_p_threshold=0.05,
-    good_pixels=good_pix, n_total_footprint=len(ra_gal),
-    z_edges=z_edges, nz=nz, nside=nside,
-    preselect_cl_input=sm.load_matched_cl("matched_spectra/", sample, nside=nside),
+    preselect=True, preselect_method="data", preselect_n_top=3,
 )
 print(result["preselect_indices"], result["a_hat"])
 ```
 
-With `preselect_method="isd"` the pre-selection null also sets the ISD stopping threshold.
 The [tutorials](https://sys-mapping.readthedocs.io/en/latest/quickstart.html#tutorials) build
-`delta_g`, `delta_t` and a matched null from catalogues.
+`delta_g` and `delta_t` from catalogues.
 
 ---
 
@@ -130,12 +118,10 @@ The phases, output keys and sentinel files are described in the
 |---|---|---|---|
 | linear | OLS, ElasticNet | `1 / max(1 + Σ_i a_i·t_i(p), 1e-6)` | `[1/20, 20]` |
 | exact | MCMC-add, MCMC-comb | `(1 + δ_g,clean(p)) / max(1 + δ_g,obs(p), 1e-6)` | `[1/20, 20]` |
-| product | ISD-1, ISD-3 | `Π_j 1 / (1 + F̂_j(t_j(p)))` | `[1/20, 20]` |
 
 | Column | Model |
 |---|---|
 | `WEIGHT_OLS`, `WEIGHT_ENET` | Additive, linear |
-| `WEIGHT_ISD1`, `WEIGHT_ISD3` | Selection efficiency, cumulative product |
 | `WEIGHT_ADD` | Additive, exact inverse |
 | `WEIGHT_COMB` | Combined, exact inverse |
 | `WEIGHT_SYS` | Alias of `WEIGHT_COMB`, the recommended weight |
@@ -281,27 +267,26 @@ SYS_MAPPING_ROOT=~/software/sys_mapping python characterisation/run_crossterm_bi
 
 ## Tutorial notebooks
 
-Twelve notebooks in [`docs/notebooks/`](docs/notebooks/) form one course on decontamination, in five parts: the basics, the methods, survey maps and real data, masks, and the budget of a dataset.
+Eleven notebooks in [`docs/notebooks/`](docs/notebooks/) form one course on decontamination, in five parts: the basics, the methods, survey maps and real data, masks, and the budget of a dataset.
 Read them in order: each builds on the previous ones.
 They are rendered with their outputs in the documentation.
-Notebooks 02 and 12 reproduce Figs. 2–4 of the `sys_mapping` technical paper (Comparat, in prep., Sect. 3).
+Notebooks 02 and 11 reproduce Figs. 2–4 of the `sys_mapping` technical paper (Comparat, in prep., Sect. 3).
 
 | Part | Notebook | What it teaches | Data | Time |
 |---|---|---|---|---|
 | Basics | [01 contamination basics](docs/notebooks/01_contamination_basics.ipynb) | additive and multiplicative contamination by one template, the least-squares amplitude, weights, under- and over-correction of $w(\theta)$, chance correlation of a clean field with a template | mock | 10 s |
 | | [02 halo bias and contamination](docs/notebooks/02_halo_bias_and_contamination.ipynb) | the halo bias sets the width of the counts in pixels; a contamination widens it and raises the inferred bias and halo mass; a correction of strength $k$ restores it | *Uchuu* counts, templates | 20 s |
-| Methods | [03 fitting methods](docs/notebooks/03_fitting_methods.ipynb) | the six methods and `ISD-2` on three templates, their weights, the two-point correction with its cross-template terms | mock | 20 s |
+| Methods | [03 fitting methods](docs/notebooks/03_fitting_methods.ipynb) | the four methods on three templates, their weights, the two-point correction with its cross-template terms | mock | 20 s |
 | | [04 calibrated statistics](docs/notebooks/04_calibrated_statistics.ipynb) | amplitude errors, template significance, residual test and likelihood-ratio test, with and without a null from GLASS realisations; the over-correction bias of $w(\theta)$ | mock | 40 s |
-| | [05 non-linear responses and ISD](docs/notebooks/05_nonlinear_responses_isd.ipynb) | threshold and saturating responses, the marginal fit of ISD, ISD-1, ISD-3 and OLS weights against the truth | mock | 10 s |
-| Survey maps and real data | [06 survey templates](docs/notebooks/06_survey_templates.ipynb) | the template maps on Zenodo, their correlations and condition number, cross-template terms in $w(\theta)$ and in the pseudo-$C_\ell$ | templates | 15 s |
-| | [07 GLASS pipeline](docs/notebooks/07_glass_pipeline.ipynb) | the pipeline end to end on a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps | templates | 3 min |
-| | [08 LS10 bright galaxies](docs/notebooks/08_ls10_bgs_galaxies.ipynb) | a real sample (LS10 BGS, $\log_{10} M_* \ge 11$, 1.6 million galaxies): resolution by occupancy, naive and calibrated significances, template selection with a held-out test, the combined fit, $w(\theta)$ and its over-correction bias, the weight file | BGS, templates | 1 min |
-| | [09 DR11 galaxy clusters](docs/notebooks/09_rema_dr11_clusters.ipynb) | the rema clusters of the Legacy Surveys DR11 (371 989 clusters, $0.1 < z < 0.75$): cluster density against depth in three redshift bins, its significance, OLS and ISD corrections, $w(\theta)$ before and after | clusters, templates | 1 min |
-| Masks | [10 star masks](docs/notebooks/10_star_masks.ipynb) | masking radii around stars measured from the galaxies, on a catalogue whose answer is known | mock | 30 s |
-| | [11 using star masks](docs/notebooks/11_using_star_masks.ipynb) | from FITS files to a veto column and a HEALPix map of the unmasked fraction | mock | 40 s |
-| Budget | [12 correction budget](docs/notebooks/12_correction_budget.ipynb) | the precision of a correction against survey area; for a given dataset, whether a contamination is detectable, whether correcting it pays, and how precise the correction must be, applied to the samples of 08 and 09 | *Uchuu* counts, templates | 10 s |
+| Survey maps and real data | [05 survey templates](docs/notebooks/05_survey_templates.ipynb) | the template maps on Zenodo, their correlations and condition number, cross-template terms in $w(\theta)$ and in the pseudo-$C_\ell$ | templates | 15 s |
+| | [06 GLASS pipeline](docs/notebooks/06_glass_pipeline.ipynb) | the pipeline end to end on a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps | templates | 3 min |
+| | [07 LS10 bright galaxies](docs/notebooks/07_ls10_bgs_galaxies.ipynb) | a real sample (LS10 BGS, $\log_{10} M_* \ge 11$, 1.6 million galaxies): resolution by occupancy, naive and calibrated significances, template selection with a held-out test, the combined fit, $w(\theta)$ and its over-correction bias, the weight file | BGS, templates | 1 min |
+| | [08 DR11 galaxy clusters](docs/notebooks/08_rema_dr11_clusters.ipynb) | the rema clusters of the Legacy Surveys DR11 (371 989 clusters, $0.1 < z < 0.75$): cluster density against depth in three redshift bins, its significance, least-squares and combined-fit corrections, $w(\theta)$ before and after | clusters, templates | 1 min |
+| Masks | [09 star masks](docs/notebooks/09_star_masks.ipynb) | masking radii around stars measured from the galaxies, on a catalogue whose answer is known | mock | 30 s |
+| | [10 using star masks](docs/notebooks/10_using_star_masks.ipynb) | from FITS files to a veto column and a HEALPix map of the unmasked fraction | mock | 40 s |
+| Budget | [11 correction budget](docs/notebooks/11_correction_budget.ipynb) | the precision of a correction against survey area; for a given dataset, whether a contamination is detectable, whether correcting it pays, and how precise the correction must be, applied to the samples of 07 and 08 | *Uchuu* counts, templates | 10 s |
 
-Times are measured on a laptop CPU with the real data; notebook 09 needs 7 GB of memory to read its randoms.
+Times are measured on a laptop CPU with the real data; notebook 08 needs 7 GB of memory to read its randoms.
 
 ### Data
 
@@ -314,7 +299,7 @@ A notebook whose variable is unset falls back to synthetic data, so that every n
 | `SYS_MAPPING_LS10_BGS` | LS10 galaxy samples of Comparat et al. (2025), [doi:10.5281/zenodo.15111974](https://doi.org/10.5281/zenodo.15111974) | `LSDR10_GALxEVT.zip` (2.2 GB); the variable points to `Galaxy_samples/data_and_randoms` | 08 |
 | `SYS_MAPPING_REMA_DR11` | rema cluster catalogue of LS DR11 south, [doi:10.5281/zenodo.24556115](https://doi.org/10.5281/zenodo.24556115) | `randoms_lambda_vlim.fits.gz` (0.96 GB); the variable points to its directory | 09 |
 
-The *Uchuu* halo counts of notebooks 02 and 12 ship with the repository, in [`docs/notebooks/data/`](docs/notebooks/data/README.txt): the central haloes of the full-sky lightcone of [Ishiyama et al. (2021)](https://ui.adsabs.harvard.edu/abs/2021MNRAS.506.4210I/abstract) at $0.22 < z < 0.27$, counted at NSIDE 64 above six halo masses, with the bias of [Comparat et al. (2017)](https://ui.adsabs.harvard.edu/abs/2017MNRAS.469.4157C/abstract) predicted for them (0.3 MB).
+The *Uchuu* halo counts of notebooks 02 and 11 ship with the repository, in [`docs/notebooks/data/`](docs/notebooks/data/README.txt): the central haloes of the full-sky lightcone of [Ishiyama et al. (2021)](https://ui.adsabs.harvard.edu/abs/2021MNRAS.506.4210I/abstract) at $0.22 < z < 0.27$, counted at NSIDE 64 above six halo masses, with the bias of [Comparat et al. (2017)](https://ui.adsabs.harvard.edu/abs/2017MNRAS.469.4157C/abstract) predicted for them (0.3 MB).
 
 ```bash
 mkdir -p sys_mapping_templates && cd sys_mapping_templates
@@ -335,7 +320,7 @@ export SYS_MAPPING_REMA_DR11=$PWD
 
 ```bash
 python docs/tools/run_notebooks.py                         # execute all and write the outputs
-python docs/tools/run_notebooks.py 08_ls10_bgs_galaxies    # one, by stem
+python docs/tools/run_notebooks.py 07_ls10_bgs_galaxies    # one, by stem
 SYS_MAPPING_FAST=1 python docs/tools/run_notebooks.py --no-write   # as CI does: reduced grids, files unchanged
 ```
 
@@ -371,8 +356,8 @@ The documentation covers the method, the API, validation on mocks, the detectabi
 | `correction` | `debias_params`, `debias_params_matrix`, `rotate_templates`, `transform_params_from_rotated`, `correct_two_point_function`, `correct_power_spectrum_harmonic`, `estimate_overcorrection_bias`, `debias_two_point_function` |
 | `model_selection` | `likelihood_ratio_test`, `lrt_from_maxima`, `lrt_null_distribution`, `snr_preselect`, `greedy_forward_select`, `LikelihoodRatioResult`, `SnrPreselectionResult`, `GreedyForwardSelectionResult`, `ForwardSelectionRound` |
 | `bootstrap` | `block_bootstrap_variance`, `jackknife_covariance`, `assign_spatial_patches` |
-| `regression` | `run_decontamination`, `method_comparison`, `elasticnet_contamination_fit`, `iterative_systematics_decontamination`, `polynomial_ols_decontamination`, `ISDResult`, `ISDStep` |
-| `diagnostics` | `calibrated_template_significance`, `residual_template_correlation_test`, `isd_template_significance`, `isd_marginal_fit`, `snr_template_ranking`, `null_test_cross_correlations`, `vet_templates_against_tracer`, `footprint_mask_diagnostics` |
+| `regression` | `run_decontamination`, `method_comparison`, `elasticnet_contamination_fit`, `polynomial_ols_decontamination` |
+| `diagnostics` | `calibrated_template_significance`, `residual_template_correlation_test`, `snr_template_ranking`, `null_test_cross_correlations`, `vet_templates_against_tracer`, `footprint_mask_diagnostics` |
 | `mocks` | `generate_lognormal_field`, `make_galactic_mask`, `make_mock_catalog`, `make_mock_suite`, `MockCatalog` |
 | `glass_mocks` | `load_matched_cl`, `draw_null_overdensity`, `generate_glass_null_overdensity`, `generate_glass_delta_map`, `generate_glass_fullsky_mock`, `measure_nz`, `sanitise_cl`, `sample_positions_from_delta`, `MockCatalogDict` |
 | `simulation` | `ContaminationConfig`, `LEVELS`, `make_contamination_grid`, `load_uchuu_mock`, `load_systematic_maps`, `apply_footprint_mask`, `inject_systematics`, `run_wtheta_recovery`, `make_response_grid`, `DEFAULT_MAP_NAMES`, `DEFAULT_METHODS`, `save_simulation_catalog`, `load_simulation_catalog` |

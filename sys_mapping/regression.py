@@ -1044,7 +1044,7 @@ def run_decontamination(
     isd_extrapolation: str = "constant",
     # Pre-selection (ignored when preselect=False)
     preselect: bool = False,
-    preselect_method: str = "isd",
+    preselect_method: str = "data",
     preselect_n_top: int | None = None,
     preselect_p_threshold: float | None = 0.05,
     preselect_n_mocks: int = 100,
@@ -1151,8 +1151,10 @@ def run_decontamination(
         The ``delta_t`` passed to the decontamination method will be the
         filtered subset.
     preselect_method:
-        SNR ranking method for Stage 1: ``"data"``, ``"template"``, or
-        ``"isd"`` (default).
+        SNR ranking method for Stage 1: ``"data"`` (default, the Pearson
+        cross-correlation), ``"template"``, or ``"isd"``.
+        With ``"data"`` or ``"template"``, pass ``preselect_n_top``: the
+        p-value cut applies to ``"isd"`` only.
     preselect_n_top:
         Keep only the top-K templates.  ``None`` keeps all that pass the
         p-value threshold (ISD only).

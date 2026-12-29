@@ -20,7 +20,7 @@ Example (remote)::
     python scripts/run_detectability_sweep.py \
         --nsides 32 64 128 256 --n-means 8 30 127 490 \
         --fskys 0.1 0.25 0.44 --amps 0.005 0.01 0.03 0.05 0.1 \
-        --n-sims 10 --methods OLS ISD-1 --out results/detectability_sweep.csv
+        --n-sims 10 --methods OLS --out results/detectability_sweep.csv
 
 Continue after a timeout/crash (appends, skips cells already in the CSV)::
 
@@ -47,7 +47,7 @@ DEFAULT_OUT = REPO / "results" / "detectability_sweep.csv"
 
 # Fast methods only for the sweep. ElasticNet is EXCLUDED from low-amplitude
 # cells (documented CV-alpha->0 ~40 min/fit blow-up); include it only at amp>=0.05.
-FAST_METHODS = ("OLS", "ISD-1")
+FAST_METHODS = ("OLS",)
 ELASTICNET_MIN_AMP = 0.05
 
 

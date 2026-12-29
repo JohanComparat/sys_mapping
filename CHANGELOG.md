@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-12-29
+
+This release measures the ISD two-point function from the weights with a debias on uncontaminated mocks, and takes ISD out of the defaults, the README and the tutorials; the ISD code stays and runs when named.
+
 ### Added
 
 - `measure_two_point_function(weights=)`: per-galaxy weights for the galaxy catalogue; the randoms stay unweighted.
@@ -16,6 +20,13 @@
 
 ### Changed
 
+- ISD (`ISD-1`, `ISD-3`, `ISD-<n>`) no longer runs by default; it runs when named.
+  `simulation.DEFAULT_METHODS` and the `--methods` default of `run_simulation_tests.py` and `run_glass_simulation_tests.py` are OLS and ElasticNet, and that of `run_detectability_sweep.py` is OLS.
+  `run_ls10_analysis.py` runs every method but ISD-1 and ISD-3, which `--only-methods` adds.
+  `run_systematic_tests.py` and `run_mock_analysis.py` take `--methods`, by default OLS, ElasticNet, MCMC-add and MCMC-comb.
+  The weight files of `run_ls10_analysis.py` and `compute_sys_weights.py` carry `WEIGHT_ISD1` and `WEIGHT_ISD3` only when ISD ran.
+- `run_decontamination(preselect_method=)` and `run_ls10_analysis.py --preselect-method` default to `"data"` (formerly `"isd"`); with `"data"` or `"template"`, `preselect_n_top` sets how many templates are kept.
+- `generate_results_ls10_summary.py` recommends no weight, instead of `WEIGHT_ISD3`, for a sample in which neither calibrated test finds contamination.
 - ISD statistics bin by equal occupancy by default: `snr_template_ranking(method="isd")` and `isd_template_significance` now default to `binning="quantile"`, as `isd_marginal_fit`, `iterative_systematics_decontamination` and `run_decontamination` already did, and `snr_preselect` takes `binning` (default `"quantile"`).
   Pass `binning="width"` for the previous equal-width ranking; `run_snr_preselection_demo.py` does, so `results_snr_preselection.rst` regenerates unchanged.
 - The pre-selection ranking of `run_decontamination` uses `isd_n_bins` and `isd_binning`, the bins of the ISD null it is thresholded against.
@@ -31,13 +42,17 @@
 
 ### Documentation
 
+- The README, the quickstart page and the tutorials no longer present ISD.
+  The notebook `05_nonlinear_responses_isd` is removed, and the notebooks 06 to 12 become 05 to 11.
+  `03_fitting_methods` fits the four methods; `04_calibrated_statistics` no longer calibrates the ISD threshold.
+  `08_rema_dr11_clusters` corrects the clusters with least squares and with the combined fit: at 0.45 < z < 0.75 they leave the density by depth quartile at 0.95 to 1.07 and 0.96 to 1.03, and the combined fit lowers w(θ) from 0.041 to 0.0041 at 4.9 deg and from 0.016 to 0.00005 at 26 deg.
 - The ISD section of the methods page describes the two-point function of a weighting method, and states that `a_hat` is a diagnostic.
 
-- The tutorial notebooks form one course of twelve, in five parts: `01_contamination_basics` (new: one template, additive and multiplicative contamination, least squares, weights, under- and over-correction, chance correlation); `02_halo_bias_and_contamination` (new: Figs. 2 and 3 of the technical paper on the Uchuu halo counts, which ship in `docs/notebooks/data/`); `03_fitting_methods` (formerly `01_quickstart`, without the null and the likelihood-ratio test); `04_calibrated_statistics` (with the over-correction bias of w(θ)); `05_nonlinear_responses_isd`; `06_survey_templates` (formerly `05_zenodo_templates`, with the correlations of twelve maps of the template record); `07_glass_pipeline` (formerly `08_glass_pipeline`); `08_ls10_bgs_galaxies` (new, replaces `02_catalogues_to_weights`: the LS10 BGS sample with log M* ≥ 11 of doi:10.5281/zenodo.15111974); `09_rema_dr11_clusters` (new: the rema DR11 clusters of doi:10.5281/zenodo.24556115 against depth); `10_star_masks` and `11_using_star_masks` (formerly 06 and 07); `12_correction_budget` (new: Fig. 4 of the technical paper, then whether a contamination of the samples of 08 and 09 is detectable, worth correcting, and how precisely). Each ends on the catalogues and papers it uses, with Zenodo DOIs and ADS links.
+- The tutorial notebooks form one course of eleven, in five parts: `01_contamination_basics` (new: one template, additive and multiplicative contamination, least squares, weights, under- and over-correction, chance correlation); `02_halo_bias_and_contamination` (new: Figs. 2 and 3 of the technical paper on the Uchuu halo counts, which ship in `docs/notebooks/data/`); `03_fitting_methods` (formerly `01_quickstart`, without the null and the likelihood-ratio test); `04_calibrated_statistics` (with the over-correction bias of w(θ)); `05_survey_templates` (formerly `05_zenodo_templates`, with the correlations of twelve maps of the template record); `06_glass_pipeline` (formerly `08_glass_pipeline`); `07_ls10_bgs_galaxies` (new, replaces `02_catalogues_to_weights`: the LS10 BGS sample with log M* ≥ 11 of doi:10.5281/zenodo.15111974); `08_rema_dr11_clusters` (new: the rema DR11 clusters of doi:10.5281/zenodo.24556115 against depth); `09_star_masks` and `10_using_star_masks` (formerly 06 and 07); `11_correction_budget` (new: Fig. 4 of the technical paper, then whether a contamination of the samples of 07 and 08 is detectable, worth correcting, and how precisely). Each ends on the catalogues and papers it uses, with Zenodo DOIs and ADS links.
 - The README section "Tutorial notebooks" gives what each notebook teaches, the data it reads, its run time, the three environment variables that point to the Zenodo records, and the commands to download the data and run the notebooks.
 - `docs/pipeline_ls10.rst` names the concept DOI of the template maps and says that the Gaia DR2 star counts are in version 1.4.6 only.
-- The notebook `08_glass_pipeline` runs the pipeline end to end: a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps of the template maps 1.5.0, the fit of the combined model with `MCMC-comb`, the decontaminated map, and the angular correlation function clean, contaminated and decontaminated.
-- Every notebook gives the `pip install` line of version 1.5.0, and the notebook `05_zenodo_templates` reads the template maps 1.5.0 with the Gaia DR4 star density.
+- The notebook `06_glass_pipeline` runs the pipeline end to end: a GLASS mock contaminated by the SFD dust and Gaia DR4 star maps of the template maps 1.5.0, the fit of the combined model with `MCMC-comb`, the decontaminated map, and the angular correlation function clean, contaminated and decontaminated.
+- Every notebook gives the `pip install` line of version 1.5.0, and the notebook `05_survey_templates` reads the template maps 1.5.0 with the Gaia DR4 star density.
 - The page "Masks around foreground sources" gives the residuals left beyond the Legacy Surveys mask around Gaia DR4 stars in the LS11 RED, BLUE and ALL samples: consistent with zero, except a deficit of red galaxies and an excess of blue ones out to 9 arcmin around the stars with G < 8 and BP − RP > 1.1.
 
 ## [1.5.0] — 2026-12-20

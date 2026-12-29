@@ -158,16 +158,18 @@ def lrt_nside(d: dict) -> int:
     return 64 if d["nside"] >= 64 else 32
 
 
-def recommendation(d: dict, lrt: dict[int, dict]) -> tuple[str, str]:
+def recommendation(d: dict, lrt: dict[int, dict]) -> tuple[str | None, str]:
     """(column, reason): contamination found by either calibrated test, and whether the
-    likelihood ratio nearest the issued resolution requires the multiplicative term."""
+    likelihood ratio nearest the issued resolution requires the multiplicative term.
+
+    The column is ``None`` (no weight) when neither test finds contamination."""
     sig = d["significance"]
     ns = lrt_nside(d)
     l = lrt.get(ns)
     detected = sig["family_wise_p"] <= ALPHA
     rejects = l is not None and l["p_value"] <= ALPHA
     if not detected and not rejects:
-        return ("WEIGHT_ISD3",
+        return (None,
                 f"neither test finds contamination (family-wise p = {sig['family_wise_p']:.3f}"
                 + (f", NSIDE {ns} likelihood-ratio p = {l['p_value']:.3f}" if l else "")
                 + "), so a correction is expected to add more variance than it removes")
@@ -335,11 +337,12 @@ def recommendations_page(issued: list[dict], lrts: dict[str, dict]) -> str:
         ns = lrt_nside(d)
         l = lrts[d["sample_id"]].get(ns)
         rows.append([_mstar(d["sample_id"]), str(d["nside"]), fwp_str(d["significance"]),
-                     f"{l['p_value']:.3f} (NSIDE {ns})" if l else "—", f"``{col}``", reason])
+                     f"{l['p_value']:.3f} (NSIDE {ns})" if l else "—",
+                     f"``{col}``" if col else "no weight", reason])
     L += csv_table(["log M* ≥", "NSIDE", "family-wise p", "likelihood-ratio p", "column",
                     "reason"], rows, widths=[8, 7, 11, 13, 13, 48])
     L += ["``WEIGHT_SYS`` is ``WEIGHT_COMB``, the combined additive and multiplicative model.",
-          "``WEIGHT_ISD3`` is recommended only where neither test finds contamination, following",
+          "No weight is recommended where neither test finds contamination, following",
           "the break-even condition measured on :doc:`results_algorithm_characterisation`.", ""]
     return "\n".join(L)
 
@@ -357,7 +360,8 @@ def sample_page(d: dict, lrt: dict[int, dict], grid: dict[int, dict]) -> str:
           f"{d['n_galaxies'] / d['n_good_pix']:.1f} galaxies per pixel over "
           f"{d['n_good_pix']:,} pixels.\nThe leading template is ``{lead}``, at calibrated "
           f"significance {sig['significance'][i]:.2f} and family-wise p {fwp_str(sig)}.\n"
-          f"The recommended column is ``{col}``: {reason}.", "",
+          + (f"The recommended column is ``{col}``: {reason}." if col
+             else f"No weight is recommended: {reason}."), "",
           ".. contents:: On this page", "   :local:", "   :depth: 1", "",
           ".. seealso::", "", "   :doc:`results_ls10` compares the nine samples.", ""]
 
